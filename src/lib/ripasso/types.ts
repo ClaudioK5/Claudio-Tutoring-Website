@@ -1,0 +1,77 @@
+/**
+ * Tipi del Ripasso Interattivo.
+ * Pensati per supportare AI generation, lacune e (futuro) auth/history.
+ */
+
+export type QuizMode = "completo" | "argomento" | "lacune";
+
+export type QuestionType =
+  | "multiple_choice"
+  | "true_false"
+  | "multiple_correct"
+  | "definition"
+  | "theorem"
+  | "formula"
+  | "conceptual"
+  | "short_numeric";
+
+export type QuizQuestion = {
+  id: string;
+  type: QuestionType;
+  prompt: string;
+  options?: string[];
+  correctIndexes: number[];
+  correctText?: string;
+  explanation: string;
+  topicId: string;
+  topicTitle: string;
+  subjectId: string;
+};
+
+export type StudentAnswer = {
+  questionId: string;
+  selectedIndexes: number[];
+  textAnswer?: string;
+  isCorrect: boolean;
+};
+
+export type TopicPerformance = {
+  topicId: string;
+  topicTitle: string;
+  correct: number;
+  total: number;
+  percent: number;
+};
+
+export type QuizSession = {
+  id: string;
+  createdAt: string;
+  mode: QuizMode;
+  /** DeepSeek file_id for regenerate / lacune without re-upload */
+  deepseekFileId: string | null;
+  uploadedFileName: string | null;
+  subjectTitle: string | null;
+  topicIds: string[];
+  topics: { id: string; title: string }[];
+  questions: QuizQuestion[];
+  answers: StudentAnswer[];
+};
+
+export type QuizResults = {
+  session: QuizSession;
+  scorePercent: number;
+  correctCount: number;
+  incorrectCount: number;
+  byTopic: TopicPerformance[];
+  strongest: TopicPerformance[];
+  weakest: TopicPerformance[];
+  reviewQuestions: {
+    question: QuizQuestion;
+    answer: StudentAnswer;
+  }[];
+  feedback: string;
+};
+
+export type GenerateQuizResponse = {
+  session: QuizSession;
+};
