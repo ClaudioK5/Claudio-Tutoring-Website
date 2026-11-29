@@ -3,6 +3,8 @@
  * slug prodotto → nome file esatto su R2.
  */
 export const ESERCIZIARI_R2_KEYS: Record<string, string> = {
+  "prerequisiti-analisi-1":
+    "ClaudioTutoring_Prerequisiti_Analisi1_50_Esercizi_Soluzioni_Disuguaglianze.pdf",
   "equazioni-differenziali": "equazioni_differenziali.pdf",
   "metodo-dei-nodi": "ClaudioTutoring_15_Esercizi_Metodo_dei_Nodi.pdf",
   "massimi-e-minimi-vincolati":
