@@ -79,6 +79,49 @@ function pdfPreviewPages(
 
 export const ESERCIZIARI_PRODUCTS: readonly EserciziarioProduct[] = [
   {
+    slug: "prerequisiti-analisi-1",
+    title: "Prerequisiti di Analisi 1",
+    category: "analisi-1",
+    subjectLabel: "Analisi 1",
+    exerciseCount: 50,
+    difficulty: "Crescente",
+    format: "PDF",
+    priceEuro: 5.9,
+    status: "live",
+    shortDescription:
+      "50 esercizi: disequazioni, logaritmi, esponenziali e prerequisiti essenziali.",
+    description:
+      "Una raccolta di 50 esercizi a difficoltà crescente sui prerequisiti fondamentali di Analisi 1: disequazioni di secondo grado, disequazioni fratte, sistemi di disequazioni, proprietà dei logaritmi ed equazioni esponenziali. Tracce e svolgimenti separati, ideale per colmare le basi prima dell'esame.",
+    topics: [
+      "Disequazioni di secondo grado",
+      "Disequazioni fratte",
+      "Sistemi di disequazioni",
+      "Proprietà dei logaritmi",
+      "Equazioni esponenziali",
+    ],
+    includes: [
+      "50 esercizi a difficoltà crescente",
+      "Soluzioni complete passo dopo passo",
+      "Formato PDF scaricabile dopo l'acquisto",
+      "Ideale per consolidare i prerequisiti di Analisi 1",
+    ],
+    coverAccent: "#9A3412",
+    coverLabel: "A1",
+    coverImage: "/images/cover-prerequisiti-analisi-1.jpg",
+    privatePdfKey:
+      "ClaudioTutoring_Prerequisiti_Analisi1_50_Esercizi_Soluzioni_Disuguaglianze.pdf",
+    previewAvailable: true,
+    bookPreview: [
+      {
+        kind: "cover",
+        src: "/images/cover-prerequisiti-analisi-1.jpg",
+        label: "Copertina",
+      },
+      ...pdfPreviewPages("prerequisiti-analisi-1", 13),
+      { kind: "cta" },
+    ],
+  },
+  {
     slug: "equazioni-differenziali",
     title: "Equazioni Differenziali",
     category: "analisi-2",
