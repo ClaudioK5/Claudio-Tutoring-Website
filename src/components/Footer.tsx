@@ -4,6 +4,7 @@ import { BookingButton } from "./BookingButton";
 const footerLinks = [
   { href: "/#subjects", label: "Materie" },
   { href: "/eserciziari", label: "Eserciziari" },
+  { href: "/ripasso-interattivo", label: "Ripasso" },
   { href: "/#how-it-works", label: "Come funziona" },
   { href: "/#results", label: "Esperienza" },
   { href: "/#about", label: "Chi sono" },
