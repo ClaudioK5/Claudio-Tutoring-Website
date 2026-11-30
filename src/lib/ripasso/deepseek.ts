@@ -1,12 +1,11 @@
 import "server-only";
 
+import { RIPASSO_MAX_FILE_BYTES } from "./limits";
 import { extractJsonObject, parseGeneratedQuiz } from "./validate";
 import type { QuizMode, QuizSession } from "./types";
 
 const DEEPSEEK_BASE = "https://api.deepseek.com";
 const MODEL = "deepseek-flash";
-
-const MAX_FILE_BYTES = 12 * 1024 * 1024;
 
 function getApiKey(): string {
   const key = process.env.DEEPSEEK_API_KEY?.trim();
@@ -31,19 +30,16 @@ export function classifyUpload(file: {
   const type = file.type.toLowerCase();
 
   if (file.size <= 0) throw new Error("File vuoto.");
-  if (file.size > MAX_FILE_BYTES) {
-    throw new Error("File troppo grande (max 12 MB).");
+  if (file.size > RIPASSO_MAX_FILE_BYTES) {
+    throw new Error("File troppo grande (max 100 MB per file).");
   }
 
-  const isPdf =
-    type === "application/pdf" || name.endsWith(".pdf");
+  const isPdf = type === "application/pdf" || name.endsWith(".pdf");
   const isImage =
     type.startsWith("image/") ||
     /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(name);
   const isText =
-    type.startsWith("text/") ||
-    name.endsWith(".txt") ||
-    name.endsWith(".md");
+    type.startsWith("text/") || name.endsWith(".txt") || name.endsWith(".md");
 
   if (isPdf) return { purpose: "rich_layout_recognition", kind: "document" };
   if (isImage) return { purpose: "user_data", kind: "image" };
@@ -59,7 +55,6 @@ export async function uploadToDeepSeek(
 ): Promise<string> {
   const key = getApiKey();
   const form = new FormData();
-  // DeepSeek requires purpose before file in multipart
   form.append("purpose", purpose);
   form.append("file", file, filename);
   form.append("expires_after[anchor]", "created_at");
@@ -87,14 +82,16 @@ function buildPrompt(input: {
   mode: QuizMode;
   questionCount: number;
   focusTopics?: string[];
-  fileName: string;
+  fileNames: string[];
 }): string {
   const focus =
     input.focusTopics && input.focusTopics.length > 0
       ? `Concentrati SOLO su questi argomenti deboli (lacune): ${input.focusTopics.join(", ")}.`
       : "Copri i temi principali presenti nel materiale in modo bilanciato.";
 
-  return `Sei un tutor universitario italiano (ClaudioTutoring). Analizza il materiale caricato ("${input.fileName}") e genera un QUIZ DI TEORIA interattivo.
+  const materials = input.fileNames.join(", ");
+
+  return `Sei un tutor universitario italiano (ClaudioTutoring). Analizza il materiale caricato (${materials}) e genera un QUIZ DI TEORIA interattivo.
 
 OBIETTIVO: verificare definizioni, teoremi, ipotesi, formule e ragionamento concettuale — NON esercizi lunghi di calcolo.
 
@@ -118,6 +115,8 @@ Regole:
 - correctIndexes sono indici 0-based nelle options
 - topicTitle deve essere un argomento reale estratto dal materiale
 - Non inventare contenuti assenti dal materiale; resta fedele al testo/figure
+- Se ci sono più file, integra i contenuti in un unico ripasso coerente
+- MATEMATICA IN LATEX: ogni formula in prompt, options ed explanation deve usare LaTeX tra $...$ (inline) o $$...$$ (display). Esempi: $|x|\\ge 0$, $\\mathbb{R}$, $\\forall\\varepsilon>0$, $$\\lim_{x\\to 0}\\frac{\\sin x}{x}=1$$. Non usare solo Unicode grezzo per le formule.
 
 Rispondi SOLO con JSON valido in questo schema:
 {
@@ -138,13 +137,17 @@ Rispondi SOLO con JSON valido in questo schema:
 }`;
 }
 
-export async function generateQuizFromFileId(input: {
-  fileId: string;
-  fileName: string;
+export async function generateQuizFromFileIds(input: {
+  fileIds: string[];
+  fileNames: string[];
   mode: QuizMode;
   questionCount?: number;
   focusTopics?: string[];
 }): Promise<QuizSession> {
+  if (input.fileIds.length === 0) {
+    throw new Error("Nessun file DeepSeek da analizzare.");
+  }
+
   const key = getApiKey();
   const questionCount = Math.min(Math.max(input.questionCount ?? 8, 5), 12);
   const mode: QuizMode =
@@ -154,8 +157,13 @@ export async function generateQuizFromFileId(input: {
     mode,
     questionCount,
     focusTopics: input.focusTopics,
-    fileName: input.fileName,
+    fileNames: input.fileNames.length > 0 ? input.fileNames : ["materiale"],
   });
+
+  const fileBlocks = input.fileIds.map((fileId) => ({
+    type: "file" as const,
+    file_id: fileId,
+  }));
 
   const res = await fetch(`${DEEPSEEK_BASE}/chat/completions`, {
     method: "POST",
@@ -174,10 +182,7 @@ export async function generateQuizFromFileId(input: {
         },
         {
           role: "user",
-          content: [
-            { type: "file", file_id: input.fileId },
-            { type: "text", text: prompt },
-          ],
+          content: [...fileBlocks, { type: "text", text: prompt }],
         },
       ],
     }),
@@ -197,19 +202,41 @@ export async function generateQuizFromFileId(input: {
   if (!content) throw new Error("Risposta vuota dal modello.");
 
   const parsed = parseGeneratedQuiz(extractJsonObject(content));
+  const label =
+    input.fileNames.length <= 1
+      ? input.fileNames[0] ?? "materiale"
+      : `${input.fileNames.length} file`;
 
   return {
     id: uid("session"),
     createdAt: new Date().toISOString(),
     mode,
-    deepseekFileId: input.fileId,
-    uploadedFileName: input.fileName,
+    deepseekFileIds: input.fileIds,
+    uploadedFileName: label,
+    uploadedFileNames: input.fileNames,
     subjectTitle: parsed.subjectTitle,
     topicIds: parsed.topics.map((t) => t.id),
     topics: parsed.topics,
     questions: parsed.questions.slice(0, questionCount),
     answers: [],
   };
+}
+
+/** @deprecated use generateQuizFromFileIds */
+export async function generateQuizFromFileId(input: {
+  fileId: string;
+  fileName: string;
+  mode: QuizMode;
+  questionCount?: number;
+  focusTopics?: string[];
+}): Promise<QuizSession> {
+  return generateQuizFromFileIds({
+    fileIds: [input.fileId],
+    fileNames: [input.fileName],
+    mode: input.mode,
+    questionCount: input.questionCount,
+    focusTopics: input.focusTopics,
+  });
 }
 
 function summarizeApiError(detail: string): string {

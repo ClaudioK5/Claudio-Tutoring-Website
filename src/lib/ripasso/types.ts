@@ -47,9 +47,10 @@ export type QuizSession = {
   id: string;
   createdAt: string;
   mode: QuizMode;
-  /** DeepSeek file_id for regenerate / lacune without re-upload */
-  deepseekFileId: string | null;
+  /** DeepSeek file_ids for regenerate / lacune without re-upload */
+  deepseekFileIds: string[];
   uploadedFileName: string | null;
+  uploadedFileNames: string[];
   subjectTitle: string | null;
   topicIds: string[];
   topics: { id: string; title: string }[];
