@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
 import { ShopChrome } from "@/components/eserciziari/ShopChrome";
 import { RipassoApp } from "@/components/ripasso/RipassoApp";
-import { Reveal } from "@/components/Reveal";
 import { SITE } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Ripasso Interattivo",
   description:
-    "Carica PDF o appunti: generiamo un quiz di teoria nuovo ogni volta, con feedback sulle lacune.",
+    "Carica i tuoi appunti e trasformali in un quiz interattivo di teoria. Scopri le lacune e ripassa meglio prima dell'esame.",
   alternates: { canonical: `${SITE.url}/ripasso-interattivo` },
   openGraph: {
     title: "Ripasso Interattivo – ClaudioTutoring",
     description:
-      "Upload del materiale del corso → quiz di teoria generato al volo → lacune chiare.",
+      "Quiz di teoria generato dal tuo materiale. Verifica cosa sai e consolida le lacune.",
     url: `${SITE.url}/ripasso-interattivo`,
   },
 };
@@ -20,11 +19,9 @@ export const metadata: Metadata = {
 export default function RipassoInterattivoPage() {
   return (
     <ShopChrome>
-      <section className="section-pad">
-        <div className="container-page">
-          <Reveal>
-            <RipassoApp />
-          </Reveal>
+      <section className="ripasso-mode min-h-[calc(100vh-4rem)] overflow-hidden pb-16 pt-8 sm:pb-20 sm:pt-10">
+        <div className="container-page relative">
+          <RipassoApp />
         </div>
       </section>
     </ShopChrome>

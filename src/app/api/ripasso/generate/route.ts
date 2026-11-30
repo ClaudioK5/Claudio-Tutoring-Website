@@ -1,19 +1,38 @@
 import { NextResponse } from "next/server";
 import {
+  deleteR2Objects,
+  getR2ObjectBuffer,
+  isR2Configured,
+} from "@/lib/eserciziari/r2";
+import {
   classifyUpload,
-  generateQuizFromFileId,
+  generateQuizFromFileIds,
   uploadToDeepSeek,
 } from "@/lib/ripasso/deepseek";
+import { RIPASSO_MAX_FILES, RIPASSO_R2_PREFIX } from "@/lib/ripasso/limits";
 import type { QuizMode } from "@/lib/ripasso/types";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
 }
 
+type GenerateBody = {
+  mode?: string;
+  questionCount?: number;
+  focusTopics?: string[];
+  /** R2 keys already uploaded by the browser */
+  r2Keys?: { key: string; fileName: string; contentType?: string }[];
+  /** Reuse DeepSeek file ids (lacune) */
+  deepseekFileIds?: string[];
+  fileNames?: string[];
+};
+
 export async function POST(request: Request) {
+  const r2KeysToCleanup: string[] = [];
+
   try {
     if (!process.env.DEEPSEEK_API_KEY?.trim()) {
       return jsonError(
@@ -22,49 +41,79 @@ export async function POST(request: Request) {
       );
     }
 
-    const form = await request.formData();
-    const modeRaw = String(form.get("mode") ?? "completo");
+    const body = (await request.json()) as GenerateBody;
+    const modeRaw = String(body.mode ?? "completo");
     const mode: QuizMode =
       modeRaw === "lacune" || modeRaw === "argomento" ? modeRaw : "completo";
-    const questionCount = Number(form.get("questionCount") ?? 8);
-    const focusTopicsRaw = String(form.get("focusTopics") ?? "");
-    const focusTopics = focusTopicsRaw
-      .split("|")
-      .map((t) => t.trim())
-      .filter(Boolean);
+    const questionCount = Number(body.questionCount ?? 8);
+    const focusTopics = Array.isArray(body.focusTopics)
+      ? body.focusTopics.map((t) => String(t).trim()).filter(Boolean)
+      : [];
 
-    const existingFileId = String(form.get("fileId") ?? "").trim();
-    const existingFileName = String(form.get("fileName") ?? "").trim();
+    let deepseekFileIds = Array.isArray(body.deepseekFileIds)
+      ? body.deepseekFileIds.map((id) => String(id).trim()).filter(Boolean)
+      : [];
+    let fileNames = Array.isArray(body.fileNames)
+      ? body.fileNames.map((n) => String(n))
+      : [];
 
-    let fileId = existingFileId;
-    let fileName = existingFileName || "materiale";
+    const r2Items = Array.isArray(body.r2Keys) ? body.r2Keys : [];
 
-    if (!fileId) {
-      const file = form.get("file");
-      if (!(file instanceof File)) {
-        return jsonError("Carica un PDF o un'immagine del materiale.", 400);
+    if (deepseekFileIds.length === 0) {
+      if (r2Items.length === 0) {
+        return jsonError("Carica almeno un file del materiale.", 400);
+      }
+      if (r2Items.length > RIPASSO_MAX_FILES) {
+        return jsonError(`Massimo ${RIPASSO_MAX_FILES} file per sessione.`, 400);
+      }
+      if (!isR2Configured()) {
+        return jsonError("R2 non configurato sul server.", 503);
       }
 
-      fileName = file.name || "materiale";
-      const { purpose } = classifyUpload({
-        name: fileName,
-        type: file.type,
-        size: file.size,
-      });
+      for (const item of r2Items) {
+        const key = String(item.key ?? "");
+        const fileName = String(item.fileName ?? "materiale");
+        if (!key.startsWith(RIPASSO_R2_PREFIX)) {
+          return jsonError("Chiave R2 non valida.", 400);
+        }
+        r2KeysToCleanup.push(key);
 
-      fileId = await uploadToDeepSeek(file, fileName, purpose);
+        const { buffer, contentType } = await getR2ObjectBuffer(key);
+        const type = item.contentType || contentType || "application/octet-stream";
+        const { purpose } = classifyUpload({
+          name: fileName,
+          type,
+          size: buffer.byteLength,
+        });
+
+        const blob = new Blob([new Uint8Array(buffer)], { type });
+        const fileId = await uploadToDeepSeek(blob, fileName, purpose);
+        deepseekFileIds.push(fileId);
+        fileNames.push(fileName);
+      }
     }
 
-    const session = await generateQuizFromFileId({
-      fileId,
-      fileName,
+    if (deepseekFileIds.length === 0) {
+      return jsonError("Nessun materiale da analizzare.", 400);
+    }
+
+    const session = await generateQuizFromFileIds({
+      fileIds: deepseekFileIds,
+      fileNames: fileNames.length > 0 ? fileNames : ["materiale"],
       mode,
       questionCount: Number.isFinite(questionCount) ? questionCount : 8,
       focusTopics: focusTopics.length > 0 ? focusTopics : undefined,
     });
 
+    if (r2KeysToCleanup.length > 0) {
+      await deleteR2Objects(r2KeysToCleanup);
+    }
+
     return NextResponse.json({ session });
   } catch (err) {
+    if (r2KeysToCleanup.length > 0) {
+      await deleteR2Objects(r2KeysToCleanup);
+    }
     const message =
       err instanceof Error ? err.message : "Errore imprevisto durante la generazione.";
     console.error("[ripasso/generate]", message);
