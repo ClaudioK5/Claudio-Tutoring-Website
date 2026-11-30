@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { requestQuizGeneration } from "@/lib/ripasso/client";
 import { computeResults } from "@/lib/ripasso/engine";
 import type {
@@ -13,35 +13,53 @@ import { RipassoLanding } from "./RipassoLanding";
 import { RipassoQuiz } from "./RipassoQuiz";
 import { RipassoResults } from "./RipassoResults";
 
-type Step = "landing" | "generating" | "quiz" | "results";
+type Step = "landing" | "generating" | "ready" | "quiz" | "results";
+
+function scrollRipassoTop() {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
 export function RipassoApp() {
   const [step, setStep] = useState<Step>("landing");
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [session, setSession] = useState<QuizSession | null>(null);
   const [results, setResults] = useState<QuizResults | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  async function generateFromUpload(nextFile: File) {
-    setFile(nextFile);
+  useEffect(() => {
+    if (step === "generating" || step === "ready" || step === "quiz" || step === "results") {
+      scrollRipassoTop();
+    }
+  }, [step]);
+
+  async function generateFromUpload(nextFiles: File[]) {
+    setFiles(nextFiles);
     setError(null);
     setResults(null);
-    setStatusMessage("Carico e analizzo il materiale…");
+    setSession(null);
+    setStatusMessage("Avvio upload…");
+    scrollRipassoTop();
     setStep("generating");
 
     try {
       const nextSession = await requestQuizGeneration({
-        file: nextFile,
+        files: nextFiles,
         mode: "completo",
         questionCount: 8,
+        onStatus: setStatusMessage,
       });
       setSession(nextSession);
-      setStep("quiz");
+      setStep("ready");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Generazione non riuscita.");
       setStep("landing");
     }
+  }
+
+  function startQuiz() {
+    if (!session) return;
+    setStep("quiz");
   }
 
   function finishQuiz(answers: StudentAnswer[]) {
@@ -54,7 +72,7 @@ export function RipassoApp() {
   }
 
   async function retryWeak() {
-    if (!results || !session?.deepseekFileId) return;
+    if (!results || !session?.deepseekFileIds?.length) return;
     const weakIds = results.byTopic
       .filter((t) => t.percent < 70)
       .map((t) => t.topicTitle);
@@ -66,15 +84,20 @@ export function RipassoApp() {
 
     try {
       const nextSession = await requestQuizGeneration({
-        fileId: session.deepseekFileId,
-        fileName: session.uploadedFileName,
+        deepseekFileIds: session.deepseekFileIds,
+        fileNames: session.uploadedFileNames?.length
+          ? session.uploadedFileNames
+          : session.uploadedFileName
+            ? [session.uploadedFileName]
+            : ["materiale"],
         mode: "lacune",
         questionCount: 8,
         focusTopics: weakIds,
+        onStatus: setStatusMessage,
       });
       setSession(nextSession);
       setResults(null);
-      setStep("quiz");
+      setStep("ready");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Generazione lacune non riuscita.");
       setStep("results");
@@ -84,7 +107,7 @@ export function RipassoApp() {
   function newSession() {
     setSession(null);
     setResults(null);
-    setFile(null);
+    setFiles([]);
     setError(null);
     setStatusMessage(null);
     setStep("landing");
@@ -92,28 +115,33 @@ export function RipassoApp() {
 
   const weakAvailable =
     !!results &&
-    !!session?.deepseekFileId &&
+    !!session?.deepseekFileIds?.length &&
     results.byTopic.some((t) => t.percent < 70 && t.total > 0);
+
+  const generatingLabel =
+    files.length > 1
+      ? `${files.length} file`
+      : files[0]?.name || session?.uploadedFileName || "materiale";
 
   return (
     <div>
-      {error && step === "landing" && (
+      {error && (step === "landing" || step === "results") && (
         <p
-          className="mx-auto mb-6 max-w-2xl rounded-xl bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-950"
+          className="mx-auto mb-6 max-w-2xl rounded-xl border border-[rgba(244,63,122,0.35)] bg-[rgba(244,63,122,0.1)] px-4 py-3 text-center text-sm font-medium text-[#fecdd3]"
           role="alert"
         >
           {error}
         </p>
       )}
 
-      {step === "landing" && (
-        <RipassoLanding onStart={generateFromUpload} />
-      )}
+      {step === "landing" && <RipassoLanding onStart={generateFromUpload} />}
 
-      {step === "generating" && (
+      {(step === "generating" || step === "ready") && (
         <RipassoGenerating
-          fileName={file?.name || session?.uploadedFileName || "materiale"}
+          fileName={generatingLabel}
           message={statusMessage}
+          session={step === "ready" ? session : null}
+          onStartQuiz={startQuiz}
         />
       )}
 
@@ -126,22 +154,12 @@ export function RipassoApp() {
       )}
 
       {step === "results" && results && (
-        <>
-          {error && (
-            <p
-              className="mx-auto mb-6 max-w-2xl rounded-xl bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-950"
-              role="alert"
-            >
-              {error}
-            </p>
-          )}
-          <RipassoResults
-            results={results}
-            onRetryWeak={retryWeak}
-            onNewSession={newSession}
-            weakAvailable={weakAvailable}
-          />
-        </>
+        <RipassoResults
+          results={results}
+          onRetryWeak={retryWeak}
+          onNewSession={newSession}
+          weakAvailable={weakAvailable}
+        />
       )}
     </div>
   );

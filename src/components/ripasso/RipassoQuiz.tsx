@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { gradeAnswer } from "@/lib/ripasso/engine";
 import type { QuizQuestion, QuizSession, StudentAnswer } from "@/lib/ripasso/types";
+import { MathText } from "./MathText";
 
 type Props = {
   session: QuizSession;
@@ -17,6 +18,7 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
   const [revealed, setRevealed] = useState(false);
   const [answers, setAnswers] = useState<StudentAnswer[]>([]);
   const [enter, setEnter] = useState(true);
+  const [hintOpen, setHintOpen] = useState(false);
   const answersRef = useRef<StudentAnswer[]>([]);
 
   const question = session.questions[index] as QuizQuestion | undefined;
@@ -33,6 +35,7 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
 
   useEffect(() => {
     setEnter(false);
+    setHintOpen(false);
     const id = window.requestAnimationFrame(() => setEnter(true));
     return () => window.cancelAnimationFrame(id);
   }, [index]);
@@ -40,8 +43,8 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
   if (!question) {
     return (
       <div className="mx-auto max-w-xl text-center">
-        <p className="text-navy">Nessuna domanda disponibile.</p>
-        <button type="button" className="btn-secondary mt-6" onClick={onAbort}>
+        <p className="text-[var(--rp-text)]">Nessuna domanda disponibile.</p>
+        <button type="button" className="ripasso-btn-secondary mt-6" onClick={onAbort}>
           Torna indietro
         </button>
       </div>
@@ -97,54 +100,49 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate">
+        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--rp-muted)]">
           Domanda {index + 1} di {total}
         </p>
         <button
           type="button"
           onClick={onAbort}
-          className="text-xs font-semibold text-slate transition hover:text-navy"
+          className="text-xs font-semibold text-[var(--rp-muted)] transition hover:text-[var(--rp-text)]"
         >
           Esci
         </button>
       </div>
 
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-navy/10">
-        <div
-          className="h-full rounded-full bg-blue transition-[width] duration-500 ease-out"
-          style={{ width: `${Math.min(100, Math.max(progress, (index / total) * 100))}%` }}
-        />
+      <div className="ripasso-progress mt-3">
+        <span style={{ width: `${Math.min(100, Math.max(progress, (index / total) * 100))}%` }} />
       </div>
 
-      {session.subjectTitle && (
-        <p className="mt-4 text-center text-xs font-medium text-slate">
-          {session.subjectTitle}
-          {session.uploadedFileName ? ` · ${session.uploadedFileName}` : ""}
-        </p>
-      )}
-
       <div
-        className={`ripasso-qcard mt-6 rounded-[1.5rem] border border-navy/8 bg-white p-5 shadow-[0_16px_48px_rgba(16,27,54,0.07)] sm:p-8 ${
-          enter ? "ripasso-enter" : "opacity-0"
-        }`}
+        className={`ripasso-glass mt-6 p-5 sm:p-8 ${enter ? "ripasso-enter" : "opacity-0"}`}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-navy/5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-navy">
+          <span className="rounded-full border border-[rgba(79,124,255,0.35)] bg-[rgba(79,124,255,0.12)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#c7d6ff]">
             {question.topicTitle}
           </span>
-          <span className="rounded-full bg-blue/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-blue">
+          <span className="rounded-full border border-[rgba(139,92,246,0.3)] bg-[rgba(139,92,246,0.12)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#ddd6fe]">
             {labelForType(question.type)}
           </span>
-          {isMulti && (
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate">
-              Più risposte possibili
-            </span>
-          )}
         </div>
 
-        <h2 className="mt-5 font-display text-[1.35rem] leading-snug text-navy sm:text-[1.75rem]">
-          {question.prompt}
+        <h2 className="mt-5 font-display text-[1.35rem] leading-snug !text-[#f4f7ff] sm:text-[1.75rem]">
+          <MathText text={question.prompt} />
         </h2>
+
+        {isMulti && (
+          <p className="mt-3 text-sm font-medium text-[var(--rp-cyan)]">
+            Seleziona tutte le risposte corrette
+          </p>
+        )}
+
+        {(question.type === "formula" || question.type === "theorem") && (
+          <div className="mt-5 rounded-2xl border border-[rgba(34,211,238,0.2)] bg-[rgba(34,211,238,0.06)] px-4 py-3 text-sm text-[#a5f3fc]">
+            Focus: {question.type === "formula" ? "interpretazione della formula" : "ipotesi e tesi del teorema"}
+          </div>
+        )}
 
         {question.type === "short_numeric" ? (
           <input
@@ -153,12 +151,12 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
             disabled={revealed}
             onChange={(e) => setTextAnswer(e.target.value)}
             placeholder="Scrivi la risposta breve"
-            className="mt-7 w-full rounded-2xl border border-navy/10 bg-ivory px-5 py-4 text-base text-navy outline-none transition focus:border-blue/40 focus:ring-4 focus:ring-blue/10 disabled:bg-navy/[0.03]"
+            className="mt-7 w-full rounded-2xl border border-[rgba(148,163,255,0.2)] bg-[rgba(0,0,0,0.25)] px-5 py-4 text-base text-[var(--rp-text)] outline-none transition focus:border-[rgba(79,124,255,0.55)] focus:ring-4 focus:ring-[rgba(79,124,255,0.15)] disabled:opacity-60"
           />
         ) : isTrueFalse ? (
           <div className="mt-7 grid gap-3 sm:grid-cols-2">
             {question.options?.map((opt, i) => (
-              <OptionButton
+              <AnswerOption
                 key={opt}
                 label={opt}
                 large
@@ -166,7 +164,7 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
                 revealed={revealed}
                 correct={question.correctIndexes.includes(i)}
                 onClick={() => toggleOption(i)}
-                marker={opt === "Vero" ? "V" : "F"}
+                marker={opt.toLowerCase().startsWith("v") ? "V" : "F"}
               />
             ))}
           </div>
@@ -174,13 +172,19 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
           <ul className="mt-7 space-y-3">
             {question.options?.map((opt, i) => (
               <li key={`${opt}-${i}`}>
-                <OptionButton
+                <AnswerOption
                   label={opt}
                   selected={selected.includes(i)}
                   revealed={revealed}
                   correct={question.correctIndexes.includes(i)}
                   onClick={() => toggleOption(i)}
-                  marker={isMulti ? (selected.includes(i) ? "✓" : "") : String.fromCharCode(65 + i)}
+                  marker={
+                    isMulti
+                      ? selected.includes(i)
+                        ? "✓"
+                        : ""
+                      : String.fromCharCode(65 + i)
+                  }
                   checkbox={isMulti}
                 />
               </li>
@@ -188,23 +192,49 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
           </ul>
         )}
 
+        {/* Hint placeholder (collapsed) */}
+        <div className="mt-5">
+          <button
+            type="button"
+            onClick={() => setHintOpen((v) => !v)}
+            className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--rp-muted)] hover:text-[var(--rp-cyan)]"
+          >
+            {hintOpen ? "Nascondi suggerimento" : "Suggerimento"}
+          </button>
+          {hintOpen && (
+            <p className="mt-2 rounded-xl border border-[rgba(148,163,255,0.14)] bg-[rgba(255,255,255,0.03)] px-4 py-3 text-sm text-[var(--rp-muted)]">
+              Rileggi definizioni e ipotesi nel materiale caricato prima di rispondere. (Presto:
+              suggerimenti mirati sull&apos;argomento.)
+            </p>
+          )}
+        </div>
+
         {revealed && lastAnswer && (
           <div
             className={`ripasso-feedback mt-7 rounded-2xl px-5 py-4 ${
               lastAnswer.isCorrect
-                ? "bg-emerald-50 text-emerald-950"
-                : "bg-rose-50 text-rose-950"
+                ? "border border-[rgba(52,211,153,0.35)] bg-[rgba(52,211,153,0.1)]"
+                : "border border-[rgba(244,63,122,0.35)] bg-[rgba(244,63,122,0.1)]"
             }`}
           >
-            <p className="font-display text-xl">
+            <p
+              className={`font-display text-xl ${
+                lastAnswer.isCorrect ? "text-[var(--rp-emerald)]" : "text-[var(--rp-rose)]"
+              }`}
+            >
               {lastAnswer.isCorrect ? "Corretto ✓" : "Da rivedere"}
             </p>
             {!lastAnswer.isCorrect && correctLabels && (
-              <p className="mt-2 text-sm font-semibold">
-                Risposta corretta: <span className="font-medium">{correctLabels}</span>
+              <p className="mt-2 text-sm font-semibold !text-[#f4f7ff]">
+                Risposta corretta:{" "}
+                <span className="font-medium text-[#fecdd3]">
+                  <MathText text={correctLabels} />
+                </span>
               </p>
             )}
-            <p className="mt-2 text-sm leading-relaxed opacity-95">{question.explanation}</p>
+            <div className="mt-2 text-sm leading-relaxed text-[#c5d0ea]">
+              <MathText text={question.explanation} as="div" />
+            </div>
           </div>
         )}
 
@@ -214,12 +244,12 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
               type="button"
               onClick={check}
               disabled={!canCheck}
-              className="btn-primary disabled:opacity-40"
+              className="ripasso-btn-primary disabled:opacity-40"
             >
               Verifica
             </button>
           ) : (
-            <button type="button" onClick={next} className="btn-primary">
+            <button type="button" onClick={next} className="ripasso-btn-primary">
               {index >= total - 1 ? "Vedi risultati" : "Continua"}
             </button>
           )}
@@ -229,7 +259,7 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
   );
 }
 
-function OptionButton({
+function AnswerOption({
   label,
   selected,
   revealed,
@@ -248,13 +278,12 @@ function OptionButton({
   large?: boolean;
   checkbox?: boolean;
 }) {
-  let stateClass = "border-navy/10 bg-white hover:border-navy/25 hover:bg-ivory";
+  let state = "ripasso-answer";
   if (revealed) {
-    if (correct) stateClass = "border-emerald-500/45 bg-emerald-50";
-    else if (selected) stateClass = "border-rose-400/45 bg-rose-50";
-    else stateClass = "border-navy/8 bg-navy/[0.02] opacity-65";
+    if (correct) state += " is-correct";
+    else if (selected) state += " is-wrong";
   } else if (selected) {
-    stateClass = "border-blue/45 bg-blue/[0.07] shadow-[0_10px_28px_rgba(53,99,233,0.12)]";
+    state += " is-selected";
   }
 
   return (
@@ -262,23 +291,29 @@ function OptionButton({
       type="button"
       disabled={revealed}
       onClick={onClick}
-      className={`flex w-full items-start gap-3 rounded-2xl border px-4 text-left transition duration-200 ${
+      className={`flex w-full items-start gap-3 rounded-2xl px-4 text-left ${
         large ? "min-h-[5.5rem] items-center justify-center py-5 text-center" : "py-3.5"
-      } ${stateClass}`}
+      } ${state}`}
     >
       {!large && (
         <span
-          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border text-[11px] font-bold ${
-            selected ? "border-blue bg-blue text-white" : "border-navy/20 text-slate"
-          } ${checkbox ? "rounded-md" : ""}`}
+          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border text-[11px] font-bold ${
+            checkbox ? "rounded-md" : "rounded-lg"
+          } ${
+            selected
+              ? "border-[var(--rp-blue)] bg-[var(--rp-blue)] text-white"
+              : "border-[rgba(148,163,255,0.3)] text-[var(--rp-muted)]"
+          }`}
         >
           {marker}
         </span>
       )}
       <span
-        className={`text-navy ${large ? "font-display text-2xl" : "text-[0.95rem] leading-snug"}`}
+        className={`!text-[#f4f7ff] ${
+          large ? "font-display text-2xl" : "text-[0.95rem] leading-snug"
+        }`}
       >
-        {label}
+        <MathText text={label} />
       </span>
     </button>
   );
