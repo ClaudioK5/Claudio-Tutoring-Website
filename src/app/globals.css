@@ -311,7 +311,221 @@ h4 {
   }
 }
 
-/* ------------------------------ Ripasso Interattivo ----------------------------- */
+/* ------------------------------ Ripasso Interattivo (dark learning mode) ----------------------------- */
+
+.ripasso-mode {
+  --rp-bg: #070a12;
+  --rp-bg-elevated: #0d1424;
+  --rp-card: rgba(16, 24, 42, 0.78);
+  --rp-card-solid: #121a2e;
+  --rp-border: rgba(148, 163, 255, 0.14);
+  --rp-border-strong: rgba(99, 140, 255, 0.45);
+  --rp-text: #f4f7ff;
+  --rp-muted: #a8b4d4;
+  --rp-blue: #4f7cff;
+  --rp-violet: #8b5cf6;
+  --rp-cyan: #22d3ee;
+  --rp-emerald: #34d399;
+  --rp-rose: #f43f7a;
+  --rp-glow: 0 0 40px rgba(79, 124, 255, 0.18);
+  position: relative;
+  isolation: isolate;
+  color: var(--rp-text);
+  background: var(--rp-bg);
+}
+
+/* Override global h1–h4 navy so Ripasso stays readable on dark UI */
+.ripasso-mode h1,
+.ripasso-mode h2,
+.ripasso-mode h3,
+.ripasso-mode h4 {
+  color: #f4f7ff;
+}
+
+.ripasso-mode .katex {
+  color: inherit;
+  font-size: 1.05em;
+}
+
+.ripasso-mode .katex-display {
+  margin: 0.35em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.ripasso-mode::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(79, 124, 255, 0.22), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 90% 10%, rgba(139, 92, 246, 0.18), transparent 50%),
+    radial-gradient(ellipse 50% 35% at 50% 100%, rgba(34, 211, 238, 0.08), transparent 55%),
+    var(--rp-bg);
+}
+
+.ripasso-mode::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.35;
+  background-image:
+    linear-gradient(rgba(148, 163, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 255, 0.05) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, black, transparent);
+  pointer-events: none;
+}
+
+.ripasso-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(79, 124, 255, 0.35);
+  background: rgba(79, 124, 255, 0.1);
+  padding: 0.4rem 0.85rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c7d6ff;
+}
+
+.ripasso-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--rp-blue), var(--rp-violet));
+  color: white;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.9rem 1.45rem;
+  box-shadow: 0 12px 32px rgba(79, 124, 255, 0.28);
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.ripasso-btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 16px 36px rgba(79, 124, 255, 0.36);
+}
+
+.ripasso-btn-primary:disabled {
+  opacity: 0.45;
+  transform: none;
+  filter: none;
+}
+
+.ripasso-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid var(--rp-border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--rp-text);
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.9rem 1.45rem;
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.ripasso-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(148, 163, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+.ripasso-glass {
+  background: var(--rp-card);
+  border: 1px solid var(--rp-border);
+  border-radius: 1.5rem;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+.ripasso-upload-zone {
+  position: relative;
+  cursor: pointer;
+  border-radius: 1.5rem;
+  border: 1px dashed rgba(99, 140, 255, 0.35);
+  background: rgba(10, 16, 32, 0.72);
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease, background 200ms ease;
+  box-shadow: inset 0 0 0 1px rgba(79, 124, 255, 0.05), var(--rp-glow);
+}
+
+.ripasso-upload-zone:hover,
+.ripasso-upload-zone:focus-within {
+  transform: scale(1.01);
+  border-color: rgba(99, 140, 255, 0.75);
+  background: rgba(16, 28, 56, 0.88);
+  box-shadow:
+    inset 0 0 0 1px rgba(79, 124, 255, 0.18),
+    0 0 0 1px rgba(79, 124, 255, 0.28),
+    0 0 42px rgba(79, 124, 255, 0.32),
+    0 0 72px rgba(139, 92, 246, 0.18);
+}
+
+.ripasso-upload-zone.is-drag {
+  transform: scale(1.02);
+  border-color: rgba(139, 92, 246, 0.85);
+  border-style: solid;
+  background: rgba(20, 28, 58, 0.95);
+  box-shadow:
+    0 0 0 1px rgba(139, 92, 246, 0.45),
+    0 0 48px rgba(79, 124, 255, 0.38),
+    0 0 80px rgba(139, 92, 246, 0.22);
+}
+
+.ripasso-answer {
+  border: 1px solid rgba(148, 163, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.ripasso-answer:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(99, 140, 255, 0.45);
+  box-shadow: 0 10px 28px rgba(79, 124, 255, 0.12);
+}
+
+.ripasso-answer.is-selected {
+  border-color: rgba(99, 140, 255, 0.7);
+  background: rgba(79, 124, 255, 0.12);
+  box-shadow: 0 0 0 1px rgba(79, 124, 255, 0.25), 0 12px 30px rgba(79, 124, 255, 0.16);
+}
+
+.ripasso-answer.is-correct {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(52, 211, 153, 0.12);
+  box-shadow: 0 0 28px rgba(52, 211, 153, 0.15);
+}
+
+.ripasso-answer.is-wrong {
+  border-color: rgba(244, 63, 122, 0.5);
+  background: rgba(244, 63, 122, 0.1);
+}
+
+.ripasso-progress {
+  height: 0.35rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ripasso-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--rp-blue), var(--rp-violet), var(--rp-cyan));
+  transition: width 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 
 @keyframes ripasso-enter {
   from {
@@ -325,7 +539,7 @@ h4 {
 }
 
 .ripasso-enter {
-  animation: ripasso-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: ripasso-enter 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes ripasso-feedback {
@@ -340,18 +554,18 @@ h4 {
 }
 
 .ripasso-feedback {
-  animation: ripasso-feedback 320ms ease both;
+  animation: ripasso-feedback 260ms ease both;
 }
 
 @keyframes ripasso-pulse {
   0%,
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(53, 99, 233, 0.25);
+    box-shadow: 0 0 0 0 rgba(79, 124, 255, 0.3);
   }
   50% {
-    transform: scale(1.04);
-    box-shadow: 0 0 0 12px rgba(53, 99, 233, 0);
+    transform: scale(1.03);
+    box-shadow: 0 0 0 14px rgba(79, 124, 255, 0);
   }
 }
 
@@ -375,18 +589,57 @@ h4 {
 
 .ripasso-indeterminate {
   animation: ripasso-indeterminate 1.35s ease-in-out infinite;
+  background: linear-gradient(90deg, var(--rp-blue), var(--rp-violet));
+}
+
+@keyframes ripasso-check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ripasso-check-in {
+  animation: ripasso-check-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ripasso-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.ripasso-float {
+  animation: ripasso-float 5.5s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ripasso-enter,
   .ripasso-feedback,
   .ripasso-pulse,
-  .ripasso-indeterminate {
-    animation: none;
+  .ripasso-indeterminate,
+  .ripasso-check-in,
+  .ripasso-float,
+  .ripasso-btn-primary,
+  .ripasso-btn-secondary,
+  .ripasso-answer,
+  .ripasso-upload-zone,
+  .ripasso-progress > span {
+    animation: none !important;
+    transition: none !important;
   }
 
   .ripasso-enter,
-  .ripasso-feedback {
+  .ripasso-feedback,
+  .ripasso-check-in {
     opacity: 1;
     transform: none;
   }
