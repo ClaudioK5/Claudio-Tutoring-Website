@@ -122,6 +122,48 @@ export const ESERCIZIARI_PRODUCTS: readonly EserciziarioProduct[] = [
     ],
   },
   {
+    slug: "serie-di-fourier",
+    title: "Serie di Fourier",
+    category: "analisi-2",
+    subjectLabel: "Analisi 2",
+    exerciseCount: 25,
+    difficulty: "Crescente",
+    format: "PDF",
+    priceEuro: 5.9,
+    status: "live",
+    shortDescription:
+      "25 esercizi: funzioni periodiche, seni e coseni, coefficienti di Fourier.",
+    description:
+      "Una raccolta di 25 esercizi a difficoltà crescente sulle serie di Fourier: simmetrie, funzioni a tratti, periodi arbitrari, sviluppi in seni e coseni. Tracce e svolgimenti separati, pensati per l'esame di Analisi Matematica II.",
+    topics: [
+      "Funzioni periodiche e prolungamenti",
+      "Coefficienti a₀, aₙ, bₙ",
+      "Sviluppi in seni e coseni",
+      "Simmetrie e funzioni a tratti",
+      "Esercizi in stile esame di Analisi 2",
+    ],
+    includes: [
+      "25 esercizi a difficoltà crescente",
+      "Soluzioni complete passo dopo passo",
+      "Formato PDF scaricabile dopo l'acquisto",
+      "Ideale per ripasso e preparazione all'esame di Analisi 2",
+    ],
+    coverAccent: "#EA580C",
+    coverLabel: "A2",
+    coverImage: "/images/cover-serie-di-fourier.jpg",
+    privatePdfKey: "ClaudioTutoring_25_Serie_di_Fourier.pdf",
+    previewAvailable: true,
+    bookPreview: [
+      {
+        kind: "cover",
+        src: "/images/cover-serie-di-fourier.jpg",
+        label: "Copertina",
+      },
+      ...pdfPreviewPages("serie-di-fourier", 21),
+      { kind: "cta" },
+    ],
+  },
+  {
     slug: "equazioni-differenziali",
     title: "Equazioni Differenziali",
     category: "analisi-2",
