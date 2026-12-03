@@ -19,6 +19,7 @@ export const ESERCIZIARI_R2_KEYS: Record<string, string> = {
   "numeri-complessi-e-integrali": "ClaudioTutoring_Complessi_e_Integrali.pdf",
   "studi-di-funzione":
     "ClaudioTutoring_15_Studi_di_Funzione_Stile_Originale_1.pdf",
+  "serie-di-fourier": "ClaudioTutoring_25_Serie_di_Fourier.pdf",
 };
 
 export function getR2KeyForSlug(slug: string) {
