@@ -1,5 +1,5 @@
 import type { QuizMode, QuizSession } from "./types";
-import { RIPASSO_MAX_FILES } from "./limits";
+import { RIPASSO_DEFAULT_QUESTION_COUNT, RIPASSO_MAX_FILES } from "./limits";
 
 export type GenerateInput = {
   files?: File[];
@@ -158,7 +158,7 @@ export async function requestQuizGeneration(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       mode: input.mode ?? "completo",
-      questionCount: input.questionCount ?? 8,
+      questionCount: input.questionCount ?? RIPASSO_DEFAULT_QUESTION_COUNT,
       focusTopics: input.focusTopics,
       r2Keys,
       deepseekFileIds: input.deepseekFileIds,

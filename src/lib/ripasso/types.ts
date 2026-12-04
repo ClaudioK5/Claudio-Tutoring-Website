@@ -8,7 +8,6 @@ export type QuizMode = "completo" | "argomento" | "lacune";
 export type QuestionType =
   | "multiple_choice"
   | "true_false"
-  | "multiple_correct"
   | "definition"
   | "theorem"
   | "formula"
@@ -20,8 +19,11 @@ export type QuizQuestion = {
   type: QuestionType;
   prompt: string;
   options?: string[];
+  /** Always a single correct option for choice questions. */
   correctIndexes: number[];
   correctText?: string;
+  /** Short tip that does not reveal the answer. */
+  hint: string;
   explanation: string;
   topicId: string;
   topicTitle: string;

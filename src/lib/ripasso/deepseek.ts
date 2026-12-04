@@ -1,6 +1,10 @@
 import "server-only";
 
-import { RIPASSO_MAX_FILE_BYTES } from "./limits";
+import {
+  clampRipassoQuestionCount,
+  RIPASSO_DEFAULT_QUESTION_COUNT,
+  RIPASSO_MAX_FILE_BYTES,
+} from "./limits";
 import { extractJsonObject, parseGeneratedQuiz } from "./validate";
 import type { QuizMode, QuizSession } from "./types";
 
@@ -98,25 +102,28 @@ OBIETTIVO: verificare definizioni, teoremi, ipotesi, formule e ragionamento conc
 ${focus}
 
 Genera esattamente ${input.questionCount} domande miste. Usa varietà di tipi:
-- multiple_choice
+- multiple_choice (4 opzioni, UNA sola corretta)
 - true_false
-- multiple_correct
 - definition
 - theorem
 - formula
 - conceptual
 - short_numeric (solo se ha senso; risposta breve)
 
+VIETATO: domande a risposta multipla corretta (niente "seleziona tutte"). Ogni domanda ha esattamente UNA risposta corretta.
+
 Regole:
 - Lingua: italiano
 - Domande chiare, livello universitario
 - Ogni domanda ha una spiegazione concisa (1-3 frasi) utile per imparare
-- Per true_false usa options ["Vero","Falso"] e correctIndexes [0] o [1]
-- correctIndexes sono indici 0-based nelle options
+- Ogni domanda ha un campo "hint": suggerimento breve (1 frase) che AIUTA a ragionare SENZA rivelare la risposta corretta, senza dire "rileggi il materiale", senza citare quale opzione è giusta
+- Per true_false usa options ["Vero","Falso"] e correctIndexes con un solo indice [0] o [1]
+- correctIndexes è sempre un array con ESATTAMENTE un indice 0-based
+- Distribuisci la posizione della risposta corretta (non mettere sempre l'indice 0)
 - topicTitle deve essere un argomento reale estratto dal materiale
 - Non inventare contenuti assenti dal materiale; resta fedele al testo/figure
 - Se ci sono più file, integra i contenuti in un unico ripasso coerente
-- MATEMATICA IN LATEX: ogni formula in prompt, options ed explanation deve usare LaTeX tra $...$ (inline) o $$...$$ (display). Esempi: $|x|\\ge 0$, $\\mathbb{R}$, $\\forall\\varepsilon>0$, $$\\lim_{x\\to 0}\\frac{\\sin x}{x}=1$$. Non usare solo Unicode grezzo per le formule.
+- MATEMATICA IN LATEX: ogni formula in prompt, options, hint ed explanation deve usare LaTeX tra $...$ (inline) o $$...$$ (display). Esempi: $|x|\\ge 0$, $\\mathbb{R}$, $\\forall\\varepsilon>0$, $$\\lim_{x\\to 0}\\frac{\\sin x}{x}=1$$. Non usare solo Unicode grezzo per le formule.
 
 Rispondi SOLO con JSON valido in questo schema:
 {
@@ -127,8 +134,9 @@ Rispondi SOLO con JSON valido in questo schema:
       "type": "multiple_choice",
       "prompt": "...",
       "options": ["A","B","C","D"],
-      "correctIndexes": [0],
+      "correctIndexes": [2],
       "correctText": "",
+      "hint": "Richiede continuità sull'intervallo chiuso e derivabilità all'interno.",
       "explanation": "...",
       "topicId": "slug",
       "topicTitle": "Titolo"
@@ -149,7 +157,9 @@ export async function generateQuizFromFileIds(input: {
   }
 
   const key = getApiKey();
-  const questionCount = Math.min(Math.max(input.questionCount ?? 8, 5), 12);
+  const questionCount = clampRipassoQuestionCount(
+    input.questionCount ?? RIPASSO_DEFAULT_QUESTION_COUNT,
+  );
   const mode: QuizMode =
     input.focusTopics && input.focusTopics.length > 0 ? "lacune" : input.mode;
 
