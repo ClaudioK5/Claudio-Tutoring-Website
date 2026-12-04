@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { requestQuizGeneration } from "@/lib/ripasso/client";
 import { computeResults } from "@/lib/ripasso/engine";
+import { RIPASSO_DEFAULT_QUESTION_COUNT } from "@/lib/ripasso/limits";
 import type {
   QuizResults,
   QuizSession,
@@ -46,7 +47,7 @@ export function RipassoApp() {
       const nextSession = await requestQuizGeneration({
         files: nextFiles,
         mode: "completo",
-        questionCount: 8,
+        questionCount: RIPASSO_DEFAULT_QUESTION_COUNT,
         onStatus: setStatusMessage,
       });
       setSession(nextSession);
@@ -91,7 +92,7 @@ export function RipassoApp() {
             ? [session.uploadedFileName]
             : ["materiale"],
         mode: "lacune",
-        questionCount: 8,
+        questionCount: RIPASSO_DEFAULT_QUESTION_COUNT,
         focusTopics: weakIds,
         onStatus: setStatusMessage,
       });

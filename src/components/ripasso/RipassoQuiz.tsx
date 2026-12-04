@@ -24,7 +24,6 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
   const question = session.questions[index] as QuizQuestion | undefined;
   const total = session.questions.length;
   const progress = total === 0 ? 0 : ((index + (revealed ? 1 : 0)) / total) * 100;
-  const isMulti = question?.type === "multiple_correct";
   const isTrueFalse = question?.type === "true_false";
 
   const canCheck = useMemo(() => {
@@ -51,14 +50,8 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
     );
   }
 
-  function toggleOption(i: number) {
+  function selectOption(i: number) {
     if (revealed) return;
-    if (isMulti) {
-      setSelected((prev) =>
-        prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i],
-      );
-      return;
-    }
     setSelected([i]);
   }
 
@@ -132,12 +125,6 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
           <MathText text={question.prompt} />
         </h2>
 
-        {isMulti && (
-          <p className="mt-3 text-sm font-medium text-[var(--rp-cyan)]">
-            Seleziona tutte le risposte corrette
-          </p>
-        )}
-
         {(question.type === "formula" || question.type === "theorem") && (
           <div className="mt-5 rounded-2xl border border-[rgba(34,211,238,0.2)] bg-[rgba(34,211,238,0.06)] px-4 py-3 text-sm text-[#a5f3fc]">
             Focus: {question.type === "formula" ? "interpretazione della formula" : "ipotesi e tesi del teorema"}
@@ -163,7 +150,7 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
                 selected={selected.includes(i)}
                 revealed={revealed}
                 correct={question.correctIndexes.includes(i)}
-                onClick={() => toggleOption(i)}
+                onClick={() => selectOption(i)}
                 marker={opt.toLowerCase().startsWith("v") ? "V" : "F"}
               />
             ))}
@@ -177,22 +164,14 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
                   selected={selected.includes(i)}
                   revealed={revealed}
                   correct={question.correctIndexes.includes(i)}
-                  onClick={() => toggleOption(i)}
-                  marker={
-                    isMulti
-                      ? selected.includes(i)
-                        ? "✓"
-                        : ""
-                      : String.fromCharCode(65 + i)
-                  }
-                  checkbox={isMulti}
+                  onClick={() => selectOption(i)}
+                  marker={String.fromCharCode(65 + i)}
                 />
               </li>
             ))}
           </ul>
         )}
 
-        {/* Hint placeholder (collapsed) */}
         <div className="mt-5">
           <button
             type="button"
@@ -202,10 +181,9 @@ export function RipassoQuiz({ session, onComplete, onAbort }: Props) {
             {hintOpen ? "Nascondi suggerimento" : "Suggerimento"}
           </button>
           {hintOpen && (
-            <p className="mt-2 rounded-xl border border-[rgba(148,163,255,0.14)] bg-[rgba(255,255,255,0.03)] px-4 py-3 text-sm text-[var(--rp-muted)]">
-              Rileggi definizioni e ipotesi nel materiale caricato prima di rispondere. (Presto:
-              suggerimenti mirati sull&apos;argomento.)
-            </p>
+            <div className="mt-2 rounded-xl border border-[rgba(148,163,255,0.14)] bg-[rgba(255,255,255,0.03)] px-4 py-3 text-sm text-[var(--rp-muted)]">
+              <MathText text={question.hint} as="div" />
+            </div>
           )}
         </div>
 
@@ -267,7 +245,6 @@ function AnswerOption({
   onClick,
   marker,
   large,
-  checkbox,
 }: {
   label: string;
   selected: boolean;
@@ -276,7 +253,6 @@ function AnswerOption({
   onClick: () => void;
   marker: string;
   large?: boolean;
-  checkbox?: boolean;
 }) {
   let state = "ripasso-answer";
   if (revealed) {
@@ -297,9 +273,7 @@ function AnswerOption({
     >
       {!large && (
         <span
-          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border text-[11px] font-bold ${
-            checkbox ? "rounded-md" : "rounded-lg"
-          } ${
+          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border text-[11px] font-bold ${
             selected
               ? "border-[var(--rp-blue)] bg-[var(--rp-blue)] text-white"
               : "border-[rgba(148,163,255,0.3)] text-[var(--rp-muted)]"
@@ -323,8 +297,6 @@ function labelForType(type: QuizQuestion["type"]) {
   switch (type) {
     case "true_false":
       return "Vero / Falso";
-    case "multiple_correct":
-      return "Più risposte";
     case "definition":
       return "Definizione";
     case "theorem":
