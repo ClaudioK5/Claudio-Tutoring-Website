@@ -12,6 +12,7 @@ import { Testimonials } from "@/components/Testimonials";
 import { About } from "@/components/About";
 import { IntroVideo } from "@/components/IntroVideo";
 import { Pricing } from "@/components/Pricing";
+import { RipassoTeaser } from "@/components/RipassoTeaser";
 import { FAQ } from "@/components/FAQ";
 import { FinalCTA } from "@/components/FinalCTA";
 import { Footer } from "@/components/Footer";
@@ -25,6 +26,7 @@ export default function HomePage() {
         <TrustStats />
         <ValueProposition />
         <Subjects />
+        <RipassoTeaser />
         <EserciziariPreview />
         <ExperienceValue />
         <SelectedTutors />
