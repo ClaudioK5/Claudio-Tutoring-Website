@@ -4,44 +4,58 @@ import { QuizPreview } from "./ripasso/QuizPreview";
 
 export function RipassoTeaser() {
   return (
-    <section id="ripasso" className="ripasso-mode section-pad">
+    <section id="ripasso" className="ripasso-mode py-8 sm:py-10">
       <div className="container-page relative">
-        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
-          <Reveal>
-            <div>
-              <span className="ripasso-badge">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--rp-cyan)]" aria-hidden />
-                Quiz AI · dai tuoi appunti
-              </span>
-              <h2 className="mt-5 font-display text-3xl !text-[#f4f7ff] sm:text-4xl lg:text-[2.75rem] lg:leading-tight">
-                Ripasso Interattivo
-              </h2>
-              <p className="mt-4 max-w-md text-base leading-relaxed text-[#c5d0ea] sm:text-lg">
-                Carica PDF → domande di teoria → vedi le lacune. Un quiz generato sul tuo
-                materiale, prima dell&apos;esame.
-              </p>
-              <div className="mt-8">
-                <Link href="/ripasso-interattivo" className="ripasso-btn-primary no-underline">
-                  Prova un quiz
-                </Link>
-              </div>
-            </div>
-          </Reveal>
+        <Reveal>
+          <div className="ripasso-glass relative overflow-hidden px-5 py-6 sm:px-8 sm:py-7">
+            <div
+              className="pointer-events-none absolute -left-16 top-1/2 h-40 w-40 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(79,124,255,0.35),transparent_70%)] blur-2xl"
+              aria-hidden
+            />
+            <div
+              className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.32),transparent_70%)] blur-2xl ripasso-float"
+              aria-hidden
+            />
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(99,140,255,0.55)] to-transparent"
+              aria-hidden
+            />
 
-          <Reveal delayMs={120}>
-            <div className="relative">
-              <div className="mb-3 flex items-center justify-between gap-3 px-1">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9db0d4]">
-                  Domanda 2 / 15
+            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+              <div className="min-w-0 max-w-xl">
+                <span className="ripasso-badge">
+                  <span
+                    className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--rp-cyan)] shadow-[0_0_10px_rgba(34,211,238,0.9)]"
+                    aria-hidden
+                  />
+                  Quiz interattivi · AI
                 </span>
-                <div className="ripasso-progress h-1.5 max-w-[9rem] flex-1">
-                  <span style={{ width: "25%" }} />
+                <h2 className="mt-3.5 font-display text-[1.65rem] leading-tight !text-[#f4f7ff] sm:text-[2rem]">
+                  Quanto sei pronto per il prossimo esame?
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#c5d0ea] sm:text-[0.95rem]">
+                  Carica il tuo materiale universitario e genera quiz personalizzati per verificare
+                  la tua preparazione e individuare le tue lacune.
+                </p>
+                <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8fa0c4]">
+                  15 domande · Suggerimenti · Correzioni
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <Link href="/ripasso-interattivo" className="ripasso-btn-primary no-underline">
+                    Genera il tuo quiz gratuito
+                  </Link>
+                  <span className="text-[11px] font-medium text-[#9db0d4]">
+                    Nessuna registrazione richiesta
+                  </span>
                 </div>
               </div>
-              <QuizPreview />
+
+              <div className="w-full shrink-0 lg:max-w-[22rem]">
+                <QuizPreview variant="compact" />
+              </div>
             </div>
-          </Reveal>
-        </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
