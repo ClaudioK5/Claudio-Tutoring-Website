@@ -21,11 +21,25 @@ const OPTIONS = [
   },
 ];
 
-export function QuizPreview() {
+type Props = {
+  /** compact = homepage banner (2 options); full = Ripasso landing */
+  variant?: "full" | "compact";
+};
+
+export function QuizPreview({ variant = "full" }: Props) {
+  const compact = variant === "compact";
+  const options = compact ? OPTIONS.slice(0, 3) : OPTIONS;
+
   return (
-    <div className="ripasso-glass ripasso-float relative overflow-hidden p-5 sm:p-7">
+    <div
+      className={`ripasso-glass relative overflow-hidden ${
+        compact ? "p-4 sm:p-5" : "ripasso-float p-5 sm:p-7"
+      }`}
+    >
       <div
-        className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.28),transparent_70%)]"
+        className={`pointer-events-none absolute rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.28),transparent_70%)] ${
+          compact ? "-right-8 -top-8 h-28 w-28" : "-right-10 -top-10 h-36 w-36"
+        }`}
         aria-hidden
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -37,15 +51,21 @@ export function QuizPreview() {
         </span>
       </div>
 
-      <h2 className="mt-5 font-display text-xl leading-snug !text-[#f4f7ff] sm:text-2xl">
+      <h2
+        className={`font-display leading-snug !text-[#f4f7ff] ${
+          compact ? "mt-3.5 text-base sm:text-lg" : "mt-5 text-xl sm:text-2xl"
+        }`}
+      >
         <MathText text="Quale ipotesi è necessaria per applicare il teorema di Rolle?" />
       </h2>
 
-      <ul className="mt-6 space-y-2.5">
-        {OPTIONS.map((opt) => (
+      <ul className={compact ? "mt-3.5 space-y-2" : "mt-6 space-y-2.5"}>
+        {options.map((opt) => (
           <li
             key={opt.label}
-            className={`rounded-2xl border px-4 py-3.5 text-sm leading-snug ${
+            className={`rounded-2xl border leading-snug ${
+              compact ? "px-3 py-2.5 text-xs sm:text-[0.8rem]" : "px-4 py-3.5 text-sm"
+            } ${
               opt.state === "correct"
                 ? "border-[rgba(52,211,153,0.5)] bg-[rgba(52,211,153,0.12)] !text-[#d1fae5]"
                 : "border-[rgba(148,163,255,0.12)] bg-[rgba(255,255,255,0.03)] !text-[#f4f7ff]"
@@ -67,11 +87,23 @@ export function QuizPreview() {
         ))}
       </ul>
 
-      <div className="ripasso-feedback mt-5 rounded-2xl border border-[rgba(52,211,153,0.25)] bg-[rgba(52,211,153,0.08)] px-4 py-3">
-        <p className="font-display text-lg text-[var(--rp-emerald)]">Corretto ✓</p>
-        <div className="mt-1.5 text-sm leading-relaxed text-[#b7f7d8]">
-          <MathText text="Serve continuità su $[a,b]$ e derivabilità su $(a,b)$, con $f(a)=f(b)$." />
-        </div>
+      <div
+        className={`ripasso-feedback rounded-2xl border border-[rgba(52,211,153,0.25)] bg-[rgba(52,211,153,0.08)] ${
+          compact ? "mt-3.5 px-3 py-2.5" : "mt-5 px-4 py-3"
+        }`}
+      >
+        <p
+          className={`font-display text-[var(--rp-emerald)] ${
+            compact ? "text-base" : "text-lg"
+          }`}
+        >
+          Corretto ✓
+        </p>
+        {!compact && (
+          <div className="mt-1.5 text-sm leading-relaxed text-[#b7f7d8]">
+            <MathText text="Serve continuità su $[a,b]$ e derivabilità su $(a,b)$, con $f(a)=f(b)$." />
+          </div>
+        )}
       </div>
     </div>
   );
