@@ -9,7 +9,12 @@ import {
   generateQuizFromFileIds,
   uploadToDeepSeek,
 } from "@/lib/ripasso/deepseek";
-import { RIPASSO_MAX_FILES, RIPASSO_R2_PREFIX } from "@/lib/ripasso/limits";
+import {
+  clampRipassoQuestionCount,
+  RIPASSO_DEFAULT_QUESTION_COUNT,
+  RIPASSO_MAX_FILES,
+  RIPASSO_R2_PREFIX,
+} from "@/lib/ripasso/limits";
 import type { QuizMode } from "@/lib/ripasso/types";
 
 export const runtime = "nodejs";
@@ -45,7 +50,9 @@ export async function POST(request: Request) {
     const modeRaw = String(body.mode ?? "completo");
     const mode: QuizMode =
       modeRaw === "lacune" || modeRaw === "argomento" ? modeRaw : "completo";
-    const questionCount = Number(body.questionCount ?? 8);
+    const questionCount = clampRipassoQuestionCount(
+      body.questionCount ?? RIPASSO_DEFAULT_QUESTION_COUNT,
+    );
     const focusTopics = Array.isArray(body.focusTopics)
       ? body.focusTopics.map((t) => String(t).trim()).filter(Boolean)
       : [];
@@ -101,7 +108,7 @@ export async function POST(request: Request) {
       fileIds: deepseekFileIds,
       fileNames: fileNames.length > 0 ? fileNames : ["materiale"],
       mode,
-      questionCount: Number.isFinite(questionCount) ? questionCount : 8,
+      questionCount,
       focusTopics: focusTopics.length > 0 ? focusTopics : undefined,
     });
 
