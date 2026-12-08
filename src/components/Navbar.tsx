@@ -32,8 +32,8 @@ export function Navbar() {
           : "bg-transparent"
       }`}
     >
-      <div className="container-page flex h-[4.25rem] items-center justify-between gap-4">
-        <a href="/" className="group flex items-center gap-2.5">
+      <div className="container-page flex h-[4.25rem] items-center gap-3">
+        <a href="/" className="group flex shrink-0 items-center gap-2.5">
           <span className="relative h-9 w-9 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-navy/10">
             <Image
               src="/images/favicon-tutoring.png"
@@ -49,7 +49,10 @@ export function Navbar() {
           </span>
         </a>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigazione principale">
+        <nav
+          className="mx-auto hidden items-center gap-1 lg:flex"
+          aria-label="Navigazione principale"
+        >
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
@@ -61,16 +64,14 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 lg:flex">
-          <BookingButton className="!px-5 !py-2.5 !text-sm">Prenota una lezione</BookingButton>
-          <NavAccount />
-        </div>
-
-        <div className="flex items-center gap-2 lg:hidden">
-          <NavAccount />
+        {/* Far-right actions: Prenota + account (account always last / corner) */}
+        <div className="ml-auto flex shrink-0 items-center gap-2.5 sm:gap-3">
+          <div className="hidden lg:block">
+            <BookingButton className="!px-5 !py-2.5 !text-sm">Prenota una lezione</BookingButton>
+          </div>
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-navy/10 bg-white text-navy"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-navy/12 bg-white text-navy lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Chiudi menu" : "Apri menu"}
@@ -96,6 +97,8 @@ export function Navbar() {
               </svg>
             )}
           </button>
+          {/* Always the rightmost control */}
+          <NavAccount />
         </div>
       </div>
 

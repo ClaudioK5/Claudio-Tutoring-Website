@@ -17,7 +17,7 @@ export function NavAccount({ className = "" }: { className?: string }) {
     return (
       <Link
         href="/area-studente"
-        className={`group relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-navy/5 ring-1 ring-navy/10 transition hover:ring-navy/25 hover:shadow-[0_8px_20px_rgba(16,27,54,0.12)] ${className}`}
+        className={`group relative inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy text-white shadow-[0_6px_16px_rgba(16,27,54,0.18)] ring-2 ring-white transition hover:scale-[1.04] ${className}`}
         aria-label="Area Studente"
         title="Area Studente"
       >
@@ -30,7 +30,7 @@ export function NavAccount({ className = "" }: { className?: string }) {
             className="h-full w-full object-cover"
           />
         ) : (
-          <span className="font-display text-sm font-semibold text-navy">{initial}</span>
+          <span className="font-display text-sm font-semibold">{initial}</span>
         )}
       </Link>
     );
@@ -39,18 +39,18 @@ export function NavAccount({ className = "" }: { className?: string }) {
   return (
     <Link
       href="/accedi"
-      className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-navy/10 bg-white text-navy transition hover:border-navy/20 hover:bg-navy/[0.03] hover:shadow-[0_8px_20px_rgba(16,27,54,0.08)] ${
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-navy/15 bg-white text-navy shadow-[0_4px_14px_rgba(16,27,54,0.08)] transition hover:border-navy/30 hover:bg-navy hover:text-white hover:shadow-[0_8px_20px_rgba(16,27,54,0.16)] ${
         loading ? "opacity-70" : ""
       } ${className}`}
       aria-label="Accedi"
       title="Accedi"
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <circle cx="12" cy="8.5" r="3.25" stroke="currentColor" strokeWidth="1.75" />
+        <circle cx="12" cy="8.25" r="3.35" stroke="currentColor" strokeWidth="1.85" />
         <path
-          d="M5.5 18.25c1.6-2.6 3.85-3.9 6.5-3.9s4.9 1.3 6.5 3.9"
+          d="M5.25 18.5c1.65-2.75 3.95-4.1 6.75-4.1s5.1 1.35 6.75 4.1"
           stroke="currentColor"
-          strokeWidth="1.75"
+          strokeWidth="1.85"
           strokeLinecap="round"
         />
       </svg>

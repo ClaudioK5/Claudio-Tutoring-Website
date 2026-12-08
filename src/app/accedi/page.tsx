@@ -53,7 +53,7 @@ export default async function AccediPage({ searchParams }: Props) {
                   Il tuo spazio di preparazione. Un tap per entrare.
                 </p>
 
-                <div className="as-portrait mx-auto mt-9 max-w-sm px-5 py-5 sm:px-6 sm:py-6">
+                <div className="mx-auto mt-9 w-full max-w-xs">
                   <GoogleSignInButton
                     callbackUrl={callbackUrl}
                     variant="dark"
