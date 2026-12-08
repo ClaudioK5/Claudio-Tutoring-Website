@@ -32,6 +32,9 @@ export function Hero() {
             prima lezione lavoriamo sui punti che ti stanno fermando, con calma,
             metodo e un obiettivo chiaro: arrivare all&apos;esame sapendo cosa fare.
           </p>
+          <p className="mt-3 max-w-xl text-sm font-medium leading-relaxed text-navy/80 sm:text-[0.95rem]">
+            Quiz AI, eserciziari e materiale didattico personalizzato inclusi nelle tue lezioni.
+          </p>
 
           <ul className="mt-6 flex flex-wrap gap-2.5" aria-label="Punti chiave">
             {[
