@@ -1,7 +1,6 @@
 import { Navbar } from "@/components/Navbar";
 import { Hero } from "@/components/Hero";
 import { TrustStats } from "@/components/TrustStats";
-import { LessonPerks } from "@/components/LessonPerks";
 import { ValueProposition } from "@/components/ValueProposition";
 import { Subjects } from "@/components/Subjects";
 import { EserciziariPreview } from "@/components/EserciziariPreview";
@@ -12,6 +11,8 @@ import { Results } from "@/components/Results";
 import { Testimonials } from "@/components/Testimonials";
 import { About } from "@/components/About";
 import { IntroVideo } from "@/components/IntroVideo";
+import { MetodoClaudio } from "@/components/MetodoClaudio";
+import { WhyClaudio } from "@/components/WhyClaudio";
 import { Pricing } from "@/components/Pricing";
 import { RipassoTeaser } from "@/components/RipassoTeaser";
 import { FAQ } from "@/components/FAQ";
@@ -25,7 +26,6 @@ export default function HomePage() {
       <main className="flex-1">
         <Hero />
         <TrustStats />
-        <LessonPerks />
         <ValueProposition />
         <Subjects />
         <RipassoTeaser />
@@ -37,6 +37,8 @@ export default function HomePage() {
         <Testimonials />
         <About />
         <IntroVideo />
+        <MetodoClaudio />
+        <WhyClaudio />
         <Pricing />
         <FAQ />
         <FinalCTA />
