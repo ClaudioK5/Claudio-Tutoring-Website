@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { GoogleSignInButton } from "@/components/platform/GoogleSignInButton";
+import { SITE } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Accedi",
@@ -26,40 +28,47 @@ export default async function AccediPage({ searchParams }: Props) {
     <>
       <Navbar />
       <main className="flex-1">
-        <div className="ripasso-mode min-h-[70vh]">
+        <div className="ripasso-mode min-h-[72vh]">
           <section className="relative overflow-hidden">
             <div className="as-hero-mesh" aria-hidden />
-            <div className="container-page relative py-14 sm:py-20">
-              <div className="mx-auto max-w-lg as-enter">
-                <p className="text-center font-display text-2xl tracking-tight !text-[#f4f7ff] sm:text-3xl">
-                  ClaudioTutoring
-                </p>
-                <div className="as-portrait mt-8 px-6 py-8 sm:px-8 sm:py-9">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#9db4ff]">
-                    Area Studente
-                  </p>
-                  <h1 className="mt-3 font-display text-3xl !text-white sm:text-4xl">
-                    Accedi con Google
-                  </h1>
-                  <p className="mt-3 text-sm leading-relaxed text-[#b7c3e0] sm:text-[0.95rem]">
-                    Nessuna password. Entra in un momento e trova quiz, crediti e strumenti
-                    didattici nel tuo spazio personale.
-                  </p>
-                  <div className="mt-7">
-                    <GoogleSignInButton callbackUrl={callbackUrl} variant="dark" />
-                  </div>
-                  <p className="mt-5 text-center text-xs leading-relaxed text-[#8fa0c4]">
-                    Accedendo usi il tuo account Google solo per autenticarti su ClaudioTutoring.
-                  </p>
-                  <p className="mt-4 text-center text-sm">
-                    <Link
-                      href="/"
-                      className="font-medium text-[#c7d6ff] underline-offset-2 transition hover:text-white hover:underline"
-                    >
-                      Torna al sito
-                    </Link>
-                  </p>
+            <div className="as-hero-sheen" aria-hidden />
+            <div className="container-page relative flex min-h-[72vh] items-center justify-center py-16 sm:py-20">
+              <div className="as-enter w-full max-w-md text-center">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-[1.25rem] bg-white shadow-[0_18px_50px_rgba(3,8,22,0.35)] ring-1 ring-white/20 sm:h-[4.5rem] sm:w-[4.5rem]">
+                  <Image
+                    src="/images/favicon-tutoring.png"
+                    alt=""
+                    width={72}
+                    height={72}
+                    className="h-full w-full object-contain p-1.5"
+                    priority
+                  />
                 </div>
+
+                <p className="mt-7 font-display text-[clamp(1.85rem,4vw,2.45rem)] tracking-tight !text-[#f7f9ff]">
+                  {SITE.brand}
+                </p>
+                <h1 className="sr-only">Accedi all&apos;Area Studente</h1>
+                <p className="mx-auto mt-3 max-w-sm text-[0.95rem] leading-relaxed text-[#a8b4d4]">
+                  Il tuo spazio di preparazione. Un tap per entrare.
+                </p>
+
+                <div className="as-portrait mx-auto mt-9 max-w-sm px-5 py-5 sm:px-6 sm:py-6">
+                  <GoogleSignInButton
+                    callbackUrl={callbackUrl}
+                    variant="dark"
+                    label="Continua con Google"
+                  />
+                </div>
+
+                <p className="mt-7">
+                  <Link
+                    href="/"
+                    className="text-sm font-medium text-[#8fa0c4] transition hover:text-white"
+                  >
+                    ← Torna al sito
+                  </Link>
+                </p>
               </div>
             </div>
           </section>
