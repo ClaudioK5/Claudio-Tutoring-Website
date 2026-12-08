@@ -6,8 +6,7 @@ const footerLinks = [
   { href: "/eserciziari", label: "Eserciziari" },
   { href: "/ripasso-interattivo", label: "Quiz AI" },
   { href: "/area-studente", label: "Area Studente" },
-  { href: "/#metodo", label: "Il metodo" },
-  { href: "/#perche-claudio", label: "Perché ClaudioTutoring" },
+  { href: "/#con-le-lezioni", label: "Con le lezioni" },
   { href: "/#pricing", label: "Prezzi" },
 ];
 
