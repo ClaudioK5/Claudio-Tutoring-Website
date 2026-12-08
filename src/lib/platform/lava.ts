@@ -70,7 +70,7 @@ export async function createLavaCheckoutDraft(input: {
       amount: pack.priceEuro,
       successful_return_url: `${origin}/area-studente?pagamento=ok`,
       failure_return_url: `${origin}/area-studente?pagamento=errore`,
-      cancel_return_url: `${origin}/#pacchetti-ai`,
+      cancel_return_url: `${origin}/area-studente#pacchetti`,
     }),
   });
 

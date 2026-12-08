@@ -11,8 +11,8 @@ import { Results } from "@/components/Results";
 import { Testimonials } from "@/components/Testimonials";
 import { About } from "@/components/About";
 import { IntroVideo } from "@/components/IntroVideo";
+import { LessonPerks } from "@/components/LessonPerks";
 import { Pricing } from "@/components/Pricing";
-import { AiPackagesSection } from "@/components/AiPackagesSection";
 import { RipassoTeaser } from "@/components/RipassoTeaser";
 import { FAQ } from "@/components/FAQ";
 import { FinalCTA } from "@/components/FinalCTA";
@@ -36,8 +36,8 @@ export default function HomePage() {
         <Testimonials />
         <About />
         <IntroVideo />
+        <LessonPerks />
         <Pricing />
-        <AiPackagesSection />
         <FAQ />
         <FinalCTA />
       </main>
