@@ -3,17 +3,17 @@ import { Hero } from "@/components/Hero";
 import { TrustStats } from "@/components/TrustStats";
 import { ValueProposition } from "@/components/ValueProposition";
 import { Subjects } from "@/components/Subjects";
-import { EserciziariPreview } from "@/components/EserciziariPreview";
 import { ExperienceValue } from "@/components/ExperienceValue";
 import { SelectedTutors } from "@/components/SelectedTutors";
 import { HowItWorks } from "@/components/HowItWorks";
+import { RipassoTeaser } from "@/components/RipassoTeaser";
+import { EserciziariPreview } from "@/components/EserciziariPreview";
 import { Results } from "@/components/Results";
 import { Testimonials } from "@/components/Testimonials";
 import { About } from "@/components/About";
 import { IntroVideo } from "@/components/IntroVideo";
 import { LessonPerks } from "@/components/LessonPerks";
 import { Pricing } from "@/components/Pricing";
-import { RipassoTeaser } from "@/components/RipassoTeaser";
 import { FAQ } from "@/components/FAQ";
 import { FinalCTA } from "@/components/FinalCTA";
 import { Footer } from "@/components/Footer";
@@ -27,11 +27,11 @@ export default function HomePage() {
         <TrustStats />
         <ValueProposition />
         <Subjects />
-        <RipassoTeaser />
-        <EserciziariPreview />
         <ExperienceValue />
         <SelectedTutors />
         <HowItWorks />
+        <RipassoTeaser />
+        <EserciziariPreview />
         <Results />
         <Testimonials />
         <About />
