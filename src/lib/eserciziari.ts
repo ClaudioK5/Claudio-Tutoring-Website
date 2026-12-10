@@ -79,6 +79,48 @@ function pdfPreviewPages(
 
 export const ESERCIZIARI_PRODUCTS: readonly EserciziarioProduct[] = [
   {
+    slug: "campo-elettrico-distribuzioni-carica",
+    title: "Campo Elettrico e Distribuzioni di Carica",
+    category: "fisica",
+    subjectLabel: "Fisica 2",
+    exerciseCount: 30,
+    difficulty: "Crescente",
+    format: "PDF",
+    priceEuro: 5.9,
+    status: "live",
+    shortDescription:
+      "30 esercizi: legge di Coulomb, campo elettrico e cariche continue.",
+    description:
+      "Una raccolta di 30 esercizi a difficoltà crescente di elettrostatica: legge di Coulomb, campo elettrico di cariche puntiformi, densità lineari, superficiali e volumiche, e campi generati da distribuzioni continue (aste, anelli, dischi). Tracce e svolgimenti separati, pensati per l'esame di Fisica 2.",
+    topics: [
+      "Legge di Coulomb",
+      "Campo elettrico di cariche puntiformi",
+      "Densità di carica λ, σ, ρ",
+      "Distribuzioni continue (asta, anello, disco)",
+      "Esercizi in stile esame di Fisica 2",
+    ],
+    includes: [
+      "30 esercizi a difficoltà crescente",
+      "Soluzioni complete passo dopo passo",
+      "Formato PDF scaricabile dopo l'acquisto",
+      "Ideale per ripasso e preparazione all'esame di Fisica 2",
+    ],
+    coverAccent: "#6D28D9",
+    coverLabel: "F2",
+    coverImage: "/images/cover-campo-elettrico-distribuzioni-carica.jpg",
+    privatePdfKey: "ClaudioTutoring_30_Esercizi_Elettrostatica.pdf",
+    previewAvailable: true,
+    bookPreview: [
+      {
+        kind: "cover",
+        src: "/images/cover-campo-elettrico-distribuzioni-carica.jpg",
+        label: "Copertina",
+      },
+      ...pdfPreviewPages("campo-elettrico-distribuzioni-carica", 21),
+      { kind: "cta" },
+    ],
+  },
+  {
     slug: "equazioni-disequazioni-goniometriche",
     title: "Equazioni e Disequazioni Goniometriche",
     category: "analisi-1",

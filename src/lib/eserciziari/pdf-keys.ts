@@ -3,6 +3,8 @@
  * slug prodotto → nome file esatto su R2.
  */
 export const ESERCIZIARI_R2_KEYS: Record<string, string> = {
+  "campo-elettrico-distribuzioni-carica":
+    "ClaudioTutoring_30_Esercizi_Elettrostatica.pdf",
   "equazioni-disequazioni-goniometriche":
     "ClaudioTutoring_35_Equazioni_e_Disequazioni_Goniometriche_con_Cerchi.pdf",
   "prerequisiti-analisi-1":
