@@ -99,16 +99,13 @@ export function LessonPerks() {
       <div className="container-page relative">
         <Reveal>
           <div className="mx-auto max-w-3xl text-center">
-            <p className="ripasso-badge mx-auto">
-              <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />
-              I VANTAGGI DELLE LEZIONI
-            </p>
-            <h2 className="mt-5 font-display text-[clamp(1.9rem,4.5vw,3rem)] leading-[1.12] !text-[#f7f9ff]">
-              Perché fare lezione con me?
+            <h2 className="font-display text-[clamp(1.9rem,4.5vw,3rem)] leading-[1.12] !text-[#f7f9ff]">
+              Perché vale la pena
+              <span className="mt-1 block">fare lezione con me?</span>
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#b7c3e0] sm:text-lg">
-              Tutti gli strumenti per la tua preparazione universitaria, inclusi nelle tue lezioni
-              senza costi aggiuntivi.
+              Oltre alle lezioni individuali, hai accesso a strumenti esclusivi per la tua
+              preparazione universitaria, senza alcun costo aggiuntivo.
             </p>
           </div>
         </Reveal>
