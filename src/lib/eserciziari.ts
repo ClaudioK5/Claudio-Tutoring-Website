@@ -79,6 +79,49 @@ function pdfPreviewPages(
 
 export const ESERCIZIARI_PRODUCTS: readonly EserciziarioProduct[] = [
   {
+    slug: "equazioni-disequazioni-goniometriche",
+    title: "Equazioni e Disequazioni Goniometriche",
+    category: "analisi-1",
+    subjectLabel: "Trigonometria",
+    exerciseCount: 35,
+    difficulty: "Crescente",
+    format: "PDF",
+    priceEuro: 5.9,
+    status: "live",
+    shortDescription:
+      "35 esercizi: equazioni, disequazioni, secondo grado e angolo aggiunto.",
+    description:
+      "Una raccolta di 35 esercizi a difficoltà crescente su equazioni e disequazioni goniometriche: forme elementari, equazioni di secondo grado, metodo dell'angolo aggiunto e rappresentazione sul cerchio. Tracce e svolgimenti separati, ideale per consolidare la trigonometria prima dell'esame di Analisi 1.",
+    topics: [
+      "Equazioni goniometriche elementari",
+      "Disequazioni goniometriche",
+      "Equazioni di secondo grado",
+      "Metodo dell'angolo aggiunto",
+      "Rappresentazione sul cerchio",
+    ],
+    includes: [
+      "35 esercizi a difficoltà crescente",
+      "Soluzioni complete passo dopo passo",
+      "Formato PDF scaricabile dopo l'acquisto",
+      "Ideale per consolidare trigonometria e prerequisiti di Analisi 1",
+    ],
+    coverAccent: "#5B21B6",
+    coverLabel: "TR",
+    coverImage: "/images/cover-equazioni-disequazioni-goniometriche.jpg",
+    privatePdfKey:
+      "ClaudioTutoring_35_Equazioni_e_Disequazioni_Goniometriche_con_Cerchi.pdf",
+    previewAvailable: true,
+    bookPreview: [
+      {
+        kind: "cover",
+        src: "/images/cover-equazioni-disequazioni-goniometriche.jpg",
+        label: "Copertina",
+      },
+      ...pdfPreviewPages("equazioni-disequazioni-goniometriche", 22),
+      { kind: "cta" },
+    ],
+  },
+  {
     slug: "prerequisiti-analisi-1",
     title: "Prerequisiti di Analisi 1",
     category: "analisi-1",
