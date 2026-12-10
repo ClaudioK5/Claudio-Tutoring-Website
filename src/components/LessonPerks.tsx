@@ -2,87 +2,108 @@ import { formatPrice, PRICING } from "@/lib/constants";
 import { BookingButton } from "./BookingButton";
 import { Reveal } from "./Reveal";
 
-const BENEFITS = [
-  {
-    title: "Lezioni individuali 1:1",
-    text: "Spiegazioni personalizzate sul tuo programma universitario e sui tuoi esami.",
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <circle cx="9" cy="8" r="3" stroke="currentColor" strokeWidth="1.7" />
+type Feature =
+  | { label: string; state: "yes" | "no" }
+  | { label: string; state: "soon" };
+
+const TRADITIONAL: Feature[] = [
+  { label: "Lezioni online 1:1", state: "yes" },
+  { label: "Quiz AI illimitati", state: "no" },
+  { label: "Accesso all'intero catalogo di eserciziari", state: "no" },
+  { label: "Eserciziari creati su misura", state: "no" },
+  { label: "Simulazioni d'esame AI", state: "no" },
+  { label: "Area Studente personale", state: "no" },
+];
+
+const CLAUDIO: Feature[] = [
+  { label: "Lezioni online 1:1", state: "yes" },
+  { label: "Quiz AI illimitati", state: "yes" },
+  { label: "Accesso all'intero catalogo di eserciziari", state: "yes" },
+  { label: "Eserciziari creati su misura", state: "yes" },
+  { label: "Simulazioni d'esame AI", state: "soon" },
+  { label: "Area Studente personale", state: "yes" },
+];
+
+function CheckIcon() {
+  return (
+    <span
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"
+      aria-hidden
+    >
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
         <path
-          d="M4 18c1.2-2.4 3-3.6 5-3.6s3.8 1.2 5 3.6"
+          d="M2.5 6.2l2.4 2.4 4.6-5"
           stroke="currentColor"
-          strokeWidth="1.7"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function CrossIcon() {
+  return (
+    <span
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-400/10 text-rose-300/80"
+      aria-hidden
+    >
+      <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+        <path
+          d="M3 3l6 6M9 3L3 9"
+          stroke="currentColor"
+          strokeWidth="1.9"
           strokeLinecap="round"
         />
-        <path
-          d="M16 9h4M18 7v4"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-        />
       </svg>
-    ),
-  },
-  {
-    title: "Quiz AI illimitati",
-    text: "Genera quiz personalizzati sul tuo materiale universitario ogni volta che vuoi allenarti.",
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" strokeWidth="1.7" />
-        <path d="M8 9h8M8 12.5h6M8 16h4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    title: "Accesso completo agli eserciziari",
-    text: "Scarica gratuitamente tutti gli eserciziari del catalogo, con soluzioni dettagliate passo dopo passo.",
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path
-          d="M7 4h7l4 4v12a1 1 0 01-1 1H7a1 1 0 01-1-1V5a1 1 0 011-1z"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinejoin="round"
-        />
-        <path d="M14 4v4h4M9 12h6M9 15h6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    title: "Eserciziari creati su misura",
-    text: "Ricevi esercizi, schemi e materiale didattico preparati appositamente per le tue esigenze.",
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path
-          d="M12 4l1.8 4.6L19 10.5l-3.8 3.2 1.2 4.8L12 16.2 7.6 18.5l1.2-4.8L5 10.5l5.2-1.9L12 4z"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinejoin="round"
-        />
-      </svg>
-    ),
-  },
-  {
-    title: "Simulazioni d'esame AI",
-    text: "Genera nuove prove d'esame personalizzate a partire dalle tracce del tuo professore.",
-    soon: true,
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path
-          d="M8 4h8a2 2 0 012 2v14l-6-2.5L6 20V6a2 2 0 012-2z"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinejoin="round"
-        />
-        <path d="M9.5 10.5h5M9.5 13.5h3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-] as const;
+    </span>
+  );
+}
+
+function FeatureRow({ feature, muted }: { feature: Feature; muted?: boolean }) {
+  return (
+    <li
+      className={`flex items-start gap-3 border-b border-white/[0.06] py-3.5 last:border-0 last:pb-0 first:pt-0 ${
+        muted && feature.state === "no" ? "opacity-70" : ""
+      }`}
+    >
+      {feature.state === "yes" && <CheckIcon />}
+      {feature.state === "no" && <CrossIcon />}
+      {feature.state === "soon" && (
+        <span
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[9px] font-bold uppercase tracking-wide text-[#c5d0ea]"
+          aria-hidden
+        >
+          ··
+        </span>
+      )}
+      <div className="min-w-0 flex-1 pt-0.5">
+        <p
+          className={`text-sm leading-snug sm:text-[0.95rem] ${
+            feature.state === "no"
+              ? "text-[#8fa0c4]"
+              : feature.state === "soon"
+                ? "text-[#c5d0ea]"
+                : muted
+                  ? "text-[#c5d0ea]"
+                  : "font-medium text-[#f4f7ff]"
+          }`}
+        >
+          {feature.label}
+          {feature.state === "soon" && (
+            <span className="ml-2 inline-flex rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#c5d0ea]">
+              Prossimamente
+            </span>
+          )}
+        </p>
+      </div>
+    </li>
+  );
+}
 
 /**
- * Positive lesson benefits — conversion block immediately before Pricing.
+ * Two-card comparison: traditional tutoring vs ClaudioTutoring — before Pricing.
  */
 export function LessonPerks() {
   return (
@@ -92,7 +113,7 @@ export function LessonPerks() {
         aria-hidden
       />
       <div
-        className="pointer-events-none absolute -right-16 bottom-10 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(201,164,92,0.18),transparent_70%)] blur-2xl"
+        className="pointer-events-none absolute -right-16 bottom-10 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(201,164,92,0.16),transparent_70%)] blur-2xl"
         aria-hidden
       />
 
@@ -110,47 +131,63 @@ export function LessonPerks() {
           </div>
         </Reveal>
 
-        <div className="mx-auto mt-10 max-w-4xl space-y-3 sm:space-y-3.5">
-          {BENEFITS.map((benefit, i) => (
-            <Reveal key={benefit.title} delayMs={50 + i * 45}>
-              <article className="group relative flex gap-4 overflow-hidden rounded-[1.35rem] border border-[rgba(148,163,255,0.14)] bg-[rgba(16,24,42,0.72)] px-4 py-4 transition duration-300 hover:border-[rgba(99,140,255,0.4)] hover:bg-[rgba(20,30,54,0.88)] sm:gap-5 sm:px-6 sm:py-5">
-                <div
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgba(79,124,255,0.35)] bg-[rgba(79,124,255,0.14)] text-[#c7d6ff] transition group-hover:border-gold/40 group-hover:text-gold"
-                  aria-hidden
-                >
-                  {benefit.icon}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h3 className="font-display text-xl !text-[#f4f7ff] sm:text-2xl">
-                      {benefit.title}
-                    </h3>
-                    {"soon" in benefit && benefit.soon && (
-                      <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#c5d0ea]">
-                        Prossimamente
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#a8b4d4] sm:text-[0.95rem]">
-                    {benefit.text}
-                  </p>
-                </div>
-              </article>
-            </Reveal>
-          ))}
+        <div className="mx-auto mt-10 grid max-w-5xl gap-4 md:grid-cols-2 md:gap-6 lg:gap-7">
+          {/* Traditional */}
+          <Reveal delayMs={60}>
+            <article className="flex h-full flex-col rounded-[1.6rem] border border-white/10 bg-[rgba(16,24,42,0.45)] p-5 sm:p-7">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8fa0c4]">
+                Ripetizioni tradizionali
+              </p>
+              <h3 className="mt-2 font-display text-2xl !text-[#c5d0ea] sm:text-[1.65rem]">
+                La sola lezione
+              </h3>
+              <ul className="mt-6 flex-1">
+                {TRADITIONAL.map((f) => (
+                  <FeatureRow key={f.label} feature={f} muted />
+                ))}
+              </ul>
+            </article>
+          </Reveal>
+
+          {/* ClaudioTutoring — dominant */}
+          <Reveal delayMs={120}>
+            <article className="relative flex h-full flex-col overflow-hidden rounded-[1.6rem] border border-[rgba(79,124,255,0.55)] bg-[linear-gradient(165deg,rgba(79,124,255,0.22),rgba(16,24,42,0.92)_42%,rgba(12,18,34,0.96))] p-5 shadow-[0_0_0_1px_rgba(79,124,255,0.2),0_22px_60px_rgba(79,124,255,0.22)] sm:p-7">
+              <div
+                className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-[radial-gradient(circle,rgba(79,124,255,0.45),transparent_70%)] blur-2xl"
+                aria-hidden
+              />
+              <div
+                className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgba(201,164,92,0.2),transparent_70%)] blur-2xl"
+                aria-hidden
+              />
+              <p className="relative text-[11px] font-bold uppercase tracking-[0.16em] text-gold">
+                ClaudioTutoring
+              </p>
+              <h3 className="relative mt-2 font-display text-2xl !text-white sm:text-[1.65rem]">
+                La preparazione completa
+              </h3>
+              <ul className="relative mt-6 flex-1">
+                {CLAUDIO.map((f) => (
+                  <FeatureRow key={f.label} feature={f} />
+                ))}
+              </ul>
+            </article>
+          </Reveal>
         </div>
 
-        <Reveal delayMs={280}>
-          <div className="mx-auto mt-10 flex max-w-4xl flex-col items-center gap-5 rounded-[1.5rem] border border-[rgba(79,124,255,0.3)] bg-[linear-gradient(135deg,rgba(79,124,255,0.16),rgba(16,24,42,0.9)_50%,rgba(201,164,92,0.1))] px-5 py-7 text-center sm:flex-row sm:justify-between sm:px-8 sm:text-left">
+        <p className="mx-auto mt-4 max-w-5xl text-center text-xs leading-relaxed text-[#8fa0c4]">
+          Confronto con un servizio che offre solo lezioni individuali, senza piattaforma o
+          strumenti didattici aggiuntivi.
+        </p>
+
+        <Reveal delayMs={180}>
+          <div className="mx-auto mt-8 flex max-w-5xl flex-col items-center gap-5 rounded-[1.5rem] border border-[rgba(79,124,255,0.3)] bg-[linear-gradient(135deg,rgba(79,124,255,0.16),rgba(16,24,42,0.9)_50%,rgba(201,164,92,0.1))] px-5 py-7 text-center sm:flex-row sm:justify-between sm:px-8 sm:text-left">
             <div>
               <p className="font-display text-2xl !text-white sm:text-3xl">
-                Tutto incluso nelle tue lezioni.
+                Tutti questi vantaggi. Un unico prezzo.
               </p>
-              <p className="mt-2 font-display text-xl text-gold">
+              <p className="mt-2 font-display text-xl text-gold sm:text-2xl">
                 {formatPrice()}/{PRICING.unit}
-                <span className="ml-2 font-sans text-sm font-medium text-[#c5d0ea]">
-                  — Lezione singola
-                </span>
               </p>
               <p className="mt-2 text-sm text-[#a8b4d4]">
                 Nessun abbonamento. Nessun costo aggiuntivo per gli studenti attivi.
