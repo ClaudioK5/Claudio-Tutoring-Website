@@ -6,54 +6,23 @@ type FeatureState = "yes" | "no" | "soon";
 
 type FeaturePair = {
   label: string;
-  detail: string;
   left: FeatureState;
   right: FeatureState;
 };
 
 const FEATURES: FeaturePair[] = [
-  {
-    label: "Lezioni online 1:1",
-    detail: "Preparazione mirata al tuo esame.",
-    left: "yes",
-    right: "yes",
-  },
-  {
-    label: "Quiz AI illimitati",
-    detail: "Quiz personalizzati sul tuo materiale universitario.",
-    left: "no",
-    right: "yes",
-  },
-  {
-    label: "Accesso all'intero catalogo di eserciziari",
-    detail: "Tutti gli eserciziari, con soluzioni dettagliate.",
-    left: "no",
-    right: "yes",
-  },
-  {
-    label: "Eserciziari creati su misura",
-    detail: "Esercizi e schemi preparati appositamente per te.",
-    left: "no",
-    right: "yes",
-  },
-  {
-    label: "Simulazioni d'esame AI",
-    detail: "Nuove prove basate sulle tracce del tuo professore.",
-    left: "no",
-    right: "soon",
-  },
-  {
-    label: "Area Studente personale",
-    detail: "Tutte le tue risorse in un unico spazio.",
-    left: "no",
-    right: "yes",
-  },
+  { label: "Lezioni online 1:1", left: "yes", right: "yes" },
+  { label: "Quiz AI illimitati", left: "no", right: "yes" },
+  { label: "Accesso all'intero catalogo di eserciziari", left: "no", right: "yes" },
+  { label: "Eserciziari creati su misura", left: "no", right: "yes" },
+  { label: "Simulazioni d'esame AI", left: "no", right: "soon" },
+  { label: "Area Studente personale", left: "no", right: "yes" },
 ];
 
 function CheckIcon() {
   return (
     <span
-      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"
       aria-hidden
     >
       <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -72,7 +41,7 @@ function CheckIcon() {
 function CrossIcon() {
   return (
     <span
-      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-400/10 text-rose-300/80"
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-400/10 text-rose-300/80"
       aria-hidden
     >
       <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
@@ -90,7 +59,7 @@ function CrossIcon() {
 function SoonIcon() {
   return (
     <span
-      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[9px] font-bold uppercase tracking-wide text-[#c5d0ea]"
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[9px] font-bold uppercase tracking-wide text-[#c5d0ea]"
       aria-hidden
     >
       ··
@@ -106,49 +75,38 @@ function StateIcon({ state }: { state: FeatureState }) {
 
 function FeatureLine({
   label,
-  detail,
   state,
-  showDetail,
   muted,
   compact,
 }: {
   label: string;
-  detail: string;
   state: FeatureState;
-  showDetail: boolean;
   muted?: boolean;
   compact?: boolean;
 }) {
   return (
     <li
-      className={`flex items-start gap-3 border-b border-white/[0.06] last:border-0 last:pb-0 first:pt-0 ${
+      className={`flex items-center gap-3 border-b border-white/[0.06] last:border-0 last:pb-0 first:pt-0 ${
         compact ? "py-3.5 sm:py-4" : "py-4"
       } ${muted && state === "no" ? "opacity-75" : ""}`}
     >
       <StateIcon state={state} />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p
-            className={`text-sm font-semibold leading-snug sm:text-[0.95rem] ${
-              state === "no"
-                ? "text-[#9db0d4]"
-                : muted
-                  ? "text-[#e8eefc]"
-                  : "text-[#f4f7ff]"
-            }`}
-          >
-            {label}
-          </p>
-          {state === "soon" && (
-            <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#c5d0ea]">
-              Prossimamente
-            </span>
-          )}
-        </div>
-        {showDetail && (
-          <p className="mt-1.5 text-xs leading-relaxed text-[#a8b4d4] sm:text-[0.8rem]">
-            {detail}
-          </p>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <p
+          className={`text-sm font-semibold leading-snug sm:text-[0.95rem] ${
+            state === "no"
+              ? "text-[#9db0d4]"
+              : muted
+                ? "text-[#e8eefc]"
+                : "text-[#f4f7ff]"
+          }`}
+        >
+          {label}
+        </p>
+        {state === "soon" && (
+          <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#c5d0ea]">
+            Prossimamente
+          </span>
         )}
       </div>
     </li>
@@ -197,9 +155,7 @@ export function LessonPerks() {
                   <FeatureLine
                     key={f.label}
                     label={f.label}
-                    detail={f.detail}
                     state={f.left}
-                    showDetail={false}
                     muted
                     compact
                   />
@@ -218,9 +174,7 @@ export function LessonPerks() {
                   <FeatureLine
                     key={f.label}
                     label={f.label}
-                    detail={f.detail}
                     state={f.right}
-                    showDetail
                     compact
                   />
                 ))}
@@ -262,9 +216,7 @@ export function LessonPerks() {
                   >
                     <FeatureLine
                       label={feature.label}
-                      detail={feature.detail}
                       state={feature.left}
-                      showDetail={false}
                       muted
                       compact
                     />
@@ -276,9 +228,7 @@ export function LessonPerks() {
                   >
                     <FeatureLine
                       label={feature.label}
-                      detail={feature.detail}
                       state={feature.right}
-                      showDetail
                       compact
                     />
                   </div>
