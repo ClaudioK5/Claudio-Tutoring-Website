@@ -2,32 +2,90 @@ import { formatPrice, PRICING } from "@/lib/constants";
 import { BookingButton } from "./BookingButton";
 import { Reveal } from "./Reveal";
 
-type Feature =
-  | { label: string; state: "yes" | "no" }
-  | { label: string; state: "soon" };
+type FeatureState = "yes" | "no" | "soon";
+
+type Feature = {
+  label: string;
+  detail: string;
+  state: FeatureState;
+};
 
 const TRADITIONAL: Feature[] = [
-  { label: "Lezioni online 1:1", state: "yes" },
-  { label: "Quiz AI illimitati", state: "no" },
-  { label: "Accesso all'intero catalogo di eserciziari", state: "no" },
-  { label: "Eserciziari creati su misura", state: "no" },
-  { label: "Simulazioni d'esame AI", state: "no" },
-  { label: "Area Studente personale", state: "no" },
+  {
+    label: "Lezioni online 1:1",
+    detail: "Spiegazioni personalizzate sul tuo programma universitario e sui tuoi esami.",
+    state: "yes",
+  },
+  {
+    label: "Quiz AI illimitati",
+    detail: "Genera quiz personalizzati sul tuo materiale universitario ogni volta che vuoi allenarti.",
+    state: "no",
+  },
+  {
+    label: "Accesso all'intero catalogo di eserciziari",
+    detail:
+      "Scarica gratuitamente tutti gli eserciziari del catalogo, con soluzioni dettagliate passo dopo passo.",
+    state: "no",
+  },
+  {
+    label: "Eserciziari creati su misura",
+    detail:
+      "Ricevi esercizi, schemi e materiale didattico preparati appositamente per le tue esigenze.",
+    state: "no",
+  },
+  {
+    label: "Simulazioni d'esame AI",
+    detail:
+      "Genera nuove prove d'esame personalizzate a partire dalle tracce del tuo professore.",
+    state: "no",
+  },
+  {
+    label: "Area Studente personale",
+    detail: "Il tuo spazio con quiz, crediti e strumenti didattici sempre disponibili.",
+    state: "no",
+  },
 ];
 
 const CLAUDIO: Feature[] = [
-  { label: "Lezioni online 1:1", state: "yes" },
-  { label: "Quiz AI illimitati", state: "yes" },
-  { label: "Accesso all'intero catalogo di eserciziari", state: "yes" },
-  { label: "Eserciziari creati su misura", state: "yes" },
-  { label: "Simulazioni d'esame AI", state: "soon" },
-  { label: "Area Studente personale", state: "yes" },
+  {
+    label: "Lezioni online 1:1",
+    detail: "Spiegazioni personalizzate sul tuo programma universitario e sui tuoi esami.",
+    state: "yes",
+  },
+  {
+    label: "Quiz AI illimitati",
+    detail: "Genera quiz personalizzati sul tuo materiale universitario ogni volta che vuoi allenarti.",
+    state: "yes",
+  },
+  {
+    label: "Accesso all'intero catalogo di eserciziari",
+    detail:
+      "Scarica gratuitamente tutti gli eserciziari del catalogo, con soluzioni dettagliate passo dopo passo.",
+    state: "yes",
+  },
+  {
+    label: "Eserciziari creati su misura",
+    detail:
+      "Ricevi esercizi, schemi e materiale didattico preparati appositamente per le tue esigenze.",
+    state: "yes",
+  },
+  {
+    label: "Simulazioni d'esame AI",
+    detail:
+      "Genera nuove prove d'esame personalizzate a partire dalle tracce del tuo professore.",
+    state: "soon",
+  },
+  {
+    label: "Area Studente personale",
+    detail: "Il tuo spazio con quiz, crediti e strumenti didattici sempre disponibili.",
+    state: "yes",
+  },
 ];
 
 function CheckIcon() {
   return (
     <span
-      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"
+      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"
       aria-hidden
     >
       <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -46,7 +104,7 @@ function CheckIcon() {
 function CrossIcon() {
   return (
     <span
-      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-400/10 text-rose-300/80"
+      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-400/10 text-rose-300/80"
       aria-hidden
     >
       <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
@@ -65,37 +123,44 @@ function FeatureRow({ feature, muted }: { feature: Feature; muted?: boolean }) {
   return (
     <li
       className={`flex items-start gap-3 border-b border-white/[0.06] py-3.5 last:border-0 last:pb-0 first:pt-0 ${
-        muted && feature.state === "no" ? "opacity-70" : ""
+        muted && feature.state === "no" ? "opacity-75" : ""
       }`}
     >
       {feature.state === "yes" && <CheckIcon />}
       {feature.state === "no" && <CrossIcon />}
       {feature.state === "soon" && (
         <span
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[9px] font-bold uppercase tracking-wide text-[#c5d0ea]"
+          className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[9px] font-bold uppercase tracking-wide text-[#c5d0ea]"
           aria-hidden
         >
           ··
         </span>
       )}
-      <div className="min-w-0 flex-1 pt-0.5">
-        <p
-          className={`text-sm leading-snug sm:text-[0.95rem] ${
-            feature.state === "no"
-              ? "text-[#8fa0c4]"
-              : feature.state === "soon"
-                ? "text-[#c5d0ea]"
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <p
+            className={`text-sm font-semibold leading-snug sm:text-[0.95rem] ${
+              feature.state === "no"
+                ? "text-[#9db0d4]"
                 : muted
-                  ? "text-[#c5d0ea]"
-                  : "font-medium text-[#f4f7ff]"
-          }`}
-        >
-          {feature.label}
+                  ? "text-[#e8eefc]"
+                  : "text-[#f4f7ff]"
+            }`}
+          >
+            {feature.label}
+          </p>
           {feature.state === "soon" && (
-            <span className="ml-2 inline-flex rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#c5d0ea]">
+            <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#c5d0ea]">
               Prossimamente
             </span>
           )}
+        </div>
+        <p
+          className={`mt-1 text-xs leading-relaxed sm:text-[0.8rem] ${
+            feature.state === "no" ? "text-[#7a8aab]" : "text-[#a8b4d4]"
+          }`}
+        >
+          {feature.detail}
         </p>
       </div>
     </li>
@@ -132,7 +197,6 @@ export function LessonPerks() {
         </Reveal>
 
         <div className="mx-auto mt-10 grid max-w-5xl gap-4 md:grid-cols-2 md:gap-6 lg:gap-7">
-          {/* Traditional */}
           <Reveal delayMs={60}>
             <article className="flex h-full flex-col rounded-[1.6rem] border border-white/10 bg-[rgba(16,24,42,0.45)] p-5 sm:p-7">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8fa0c4]">
@@ -149,7 +213,6 @@ export function LessonPerks() {
             </article>
           </Reveal>
 
-          {/* ClaudioTutoring — dominant */}
           <Reveal delayMs={120}>
             <article className="relative flex h-full flex-col overflow-hidden rounded-[1.6rem] border border-[rgba(79,124,255,0.55)] bg-[linear-gradient(165deg,rgba(79,124,255,0.22),rgba(16,24,42,0.92)_42%,rgba(12,18,34,0.96))] p-5 shadow-[0_0_0_1px_rgba(79,124,255,0.2),0_22px_60px_rgba(79,124,255,0.22)] sm:p-7">
               <div
