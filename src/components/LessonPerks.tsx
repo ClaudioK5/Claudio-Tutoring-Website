@@ -122,7 +122,7 @@ function FeatureLine({
   return (
     <li
       className={`flex items-start gap-3 border-b border-white/[0.06] last:border-0 last:pb-0 first:pt-0 ${
-        compact ? "py-2.5" : "py-3"
+        compact ? "py-3.5 sm:py-4" : "py-4"
       } ${muted && state === "no" ? "opacity-75" : ""}`}
     >
       <StateIcon state={state} />
@@ -146,7 +146,7 @@ function FeatureLine({
           )}
         </div>
         {showDetail && (
-          <p className="mt-0.5 text-xs leading-snug text-[#a8b4d4] sm:text-[0.8rem]">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#a8b4d4] sm:text-[0.8rem]">
             {detail}
           </p>
         )}
