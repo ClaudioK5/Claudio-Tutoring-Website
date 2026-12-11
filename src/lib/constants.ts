@@ -10,7 +10,7 @@ export const SITE = {
   title: "Claudio Asaro | Ripetizioni online di Analisi, Fisica e Chimica",
   description:
     "Ripetizioni online di Analisi 1, Analisi 2, Algebra Lineare, Fisica e Chimica. Oltre 2.600 lezioni con studenti di università e superiori. Lezioni individuali su Google Meet, con lavagna digitale e materiale inviato dopo la lezione.",
-  url: "https://claudio-tutoring.vercel.app",
+  url: "https://claudiotutoring.com",
   locale: "it_IT",
 } as const;
 
