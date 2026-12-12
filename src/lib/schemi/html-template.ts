@@ -381,12 +381,28 @@ html, body {
 .sf-footer strong { color: var(--sf-gold); }
 
 @media print {
-  body { background: white; }
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  html, body {
+    background: white !important;
+    width: auto !important;
+    height: auto !important;
+  }
   .sf-page {
-    width: auto;
-    min-height: auto;
-    padding: 0;
-    margin: 0;
+    width: auto !important;
+    min-height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+  .sf-columns {
+    column-fill: auto;
+  }
+  .sf-section, .sf-box, .sf-formula, .sf-table-wrap {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }
 `;

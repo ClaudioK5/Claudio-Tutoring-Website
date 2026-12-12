@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { downloadSchemaPdfFromHtml } from "@/lib/schemi/download-pdf";
+import { useMemo, useRef, useState } from "react";
+import {
+  downloadSchemaPdfFromHtml,
+  printSchemaPreviewIframe,
+} from "@/lib/schemi/download-pdf";
 import type { SchemaDepth, SchemaDocument } from "@/lib/schemi/types";
 import { DEPTH_LABELS, DOC_TYPE_LABELS } from "@/lib/schemi/types";
 
@@ -26,8 +29,9 @@ export function SchemiResult({
   onRegenerate,
 }: Props) {
   const srcDoc = useMemo(() => html, [html]);
-  const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const previewRef = useRef<HTMLIFrameElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const date = new Intl.DateTimeFormat("it-IT", {
     day: "2-digit",
@@ -35,41 +39,58 @@ export function SchemiResult({
     year: "numeric",
   }).format(new Date(document.generatedAt));
 
-  async function handleDownload() {
-    setDownloadError(null);
-    setDownloading(true);
+  async function handleDownloadPdf() {
+    setActionError(null);
+    setBusy(true);
     try {
-      await downloadSchemaPdfFromHtml({
-        html,
-        fileName: document.title,
-      });
+      // Prefer printing the live preview iframe → identical layout.
+      try {
+        printSchemaPreviewIframe(previewRef.current);
+        return;
+      } catch {
+        // Fallback: open the same HTML in a new tab and print.
+        await downloadSchemaPdfFromHtml({
+          html,
+          fileName: document.title,
+        });
+      }
     } catch (err) {
       console.error("[schemi/download]", err);
-      setDownloadError(
-        "Download non riuscito. Prova Stampa → Salva come PDF, oppure riprova.",
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Impossibile aprire la stampa PDF. Riprova.",
       );
     } finally {
-      setDownloading(false);
+      setBusy(false);
     }
   }
 
-  function openPrint() {
-    const w = window.open(
-      `/api/schemi/documents/${documentId}?format=html`,
-      "_blank",
-    );
-    if (!w) return;
-    const timer = window.setInterval(() => {
-      try {
-        if (w.document.readyState === "complete") {
-          window.clearInterval(timer);
-          w.focus();
-          w.print();
-        }
-      } catch {
-        /* wait */
+  async function openPrint() {
+    setActionError(null);
+    try {
+      printSchemaPreviewIframe(previewRef.current);
+    } catch {
+      const w = window.open(
+        `/api/schemi/documents/${documentId}?format=html`,
+        "_blank",
+      );
+      if (!w) {
+        setActionError("Popup bloccato dal browser.");
+        return;
       }
-    }, 400);
+      const timer = window.setInterval(() => {
+        try {
+          if (w.document.readyState === "complete") {
+            window.clearInterval(timer);
+            w.focus();
+            w.print();
+          }
+        } catch {
+          /* wait */
+        }
+      }, 400);
+    }
   }
 
   return (
@@ -96,6 +117,7 @@ export function SchemiResult({
 
       <div className="schemi-card mt-8 overflow-hidden p-2 sm:p-3">
         <iframe
+          ref={previewRef}
           title="Anteprima documento"
           className="h-[70vh] w-full rounded-xl bg-white"
           srcDoc={srcDoc}
@@ -106,10 +128,10 @@ export function SchemiResult({
         <button
           type="button"
           className="schemi-btn-primary"
-          disabled={downloading}
-          onClick={handleDownload}
+          disabled={busy}
+          onClick={handleDownloadPdf}
         >
-          {downloading ? "Preparo il PDF…" : "Scarica PDF"}
+          {busy ? "Apro la stampa…" : "Scarica PDF"}
         </button>
         <button type="button" className="schemi-btn-secondary" onClick={openPrint}>
           Stampa
@@ -130,9 +152,14 @@ export function SchemiResult({
         </button>
       </div>
 
-      {downloadError && (
-        <p className="mx-auto mt-4 max-w-lg text-center text-sm text-rose-200">
-          {downloadError}
+      <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-relaxed text-[#A6C4BA]">
+        In stampa scegli <strong className="text-[#6EE7B7]">Salva come PDF</strong> —
+        il file sarà identico all&apos;anteprima (colonne, box e formule).
+      </p>
+
+      {actionError && (
+        <p className="mx-auto mt-3 max-w-lg text-center text-sm text-rose-200">
+          {actionError}
         </p>
       )}
 
