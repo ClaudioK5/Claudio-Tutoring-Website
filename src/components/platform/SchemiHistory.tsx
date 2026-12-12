@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { downloadSchemaPdfFromHtml } from "@/lib/schemi/download-pdf";
+import { downloadSchemaPdfDirect } from "@/lib/schemi/download-pdf";
 import {
   DOC_TYPE_LABELS,
   type SchemaDocType,
@@ -76,11 +76,10 @@ export function SchemiHistory({ initial }: { initial: SchemaDocumentRow[] }) {
     setBusyId(doc.id);
     setError(null);
     try {
-      const res = await fetch(`/api/schemi/documents/${doc.id}?format=html`);
-      if (!res.ok) throw new Error("Impossibile caricare il documento.");
-      const html = await res.text();
-      // Same HTML as preview → browser print → Salva come PDF (1:1 layout).
-      await downloadSchemaPdfFromHtml({ html, fileName: doc.title });
+      await downloadSchemaPdfDirect({
+        documentId: doc.id,
+        fileName: doc.title,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Download non riuscito.");
     } finally {

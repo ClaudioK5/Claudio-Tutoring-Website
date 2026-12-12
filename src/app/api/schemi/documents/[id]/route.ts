@@ -1,16 +1,18 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
-  createR2DownloadUrl,
   deleteR2Objects,
   getR2ObjectBuffer,
   isR2Configured,
+  putR2Object,
 } from "@/lib/eserciziari/r2";
+import { SCHEMI_DOCS_PREFIX } from "@/lib/schemi/limits";
 import { estimatePageCount, renderSchemaDocumentHtml } from "@/lib/schemi/html-template";
 import {
   deleteSchemaDocument,
   getSchemaDocumentForUser,
   renameSchemaDocument,
+  updateSchemaDocumentPdfKey,
 } from "@/lib/schemi/store";
 import { htmlToPdfBuffer } from "@/lib/schemi/pdf";
 
@@ -54,27 +56,61 @@ export async function GET(request: Request, ctx: Ctx) {
     }
 
     if (format === "pdf") {
-      if (found.row.pdfKey && isR2Configured()) {
-        const downloadUrl = await createR2DownloadUrl(
-          found.row.pdfKey,
-          `${found.row.title.replace(/[^\w\- ]+/g, "").slice(0, 80) || "schema"}.pdf`,
-        );
-        return NextResponse.redirect(downloadUrl);
+      const filename = `${found.row.title.replace(/[^\w\- ]+/g, "").slice(0, 80) || "schema"}.pdf`;
+      const force = url.searchParams.get("fresh") === "1";
+
+      // Serve cached PDF when available (unless fresh=1).
+      if (!force && found.row.pdfKey && isR2Configured()) {
+        try {
+          const { buffer } = await getR2ObjectBuffer(found.row.pdfKey);
+          return new NextResponse(new Uint8Array(buffer), {
+            headers: {
+              "Content-Type": "application/pdf",
+              "Content-Disposition": `attachment; filename="${filename}"`,
+              "Cache-Control": "private, no-store",
+            },
+          });
+        } catch {
+          /* regenerate below */
+        }
       }
 
+      // Always render from current template so PDF matches latest preview styles.
       const html = renderSchemaDocumentHtml(found.document);
-      const pdf = await htmlToPdfBuffer(html);
-      if (!pdf) {
+      const landscape = found.document.pageFormat === "a4-landscape";
+
+      let pdf: Buffer;
+      try {
+        pdf = await htmlToPdfBuffer(html, { landscape });
+      } catch (err) {
+        console.error("[schemi/documents pdf]", err);
         return jsonError(
-          "PDF non ancora disponibile. Usa Anteprima → Stampa → Salva come PDF.",
+          err instanceof Error
+            ? err.message
+            : "Generazione PDF non riuscita. Riprova tra poco.",
           503,
         );
       }
-      const filename = `${found.row.title.replace(/[^\w\- ]+/g, "").slice(0, 80) || "schema"}.pdf`;
+
+      if (isR2Configured()) {
+        try {
+          const pdfKey = `${SCHEMI_DOCS_PREFIX}${session.user.id}/${id}.pdf`;
+          await putR2Object({
+            key: pdfKey,
+            body: pdf,
+            contentType: "application/pdf",
+          });
+          await updateSchemaDocumentPdfKey(session.user.id, id, pdfKey);
+        } catch (err) {
+          console.error("[schemi/documents pdf cache]", err);
+        }
+      }
+
       return new NextResponse(new Uint8Array(pdf), {
         headers: {
           "Content-Type": "application/pdf",
           "Content-Disposition": `attachment; filename="${filename}"`,
+          "Cache-Control": "private, no-store",
         },
       });
     }

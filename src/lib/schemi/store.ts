@@ -205,6 +205,20 @@ export async function renameSchemaDocument(
   return rows.length > 0;
 }
 
+export async function updateSchemaDocumentPdfKey(
+  userId: string,
+  id: string,
+  pdfKey: string,
+): Promise<void> {
+  await ensureSchemaDocumentsTable();
+  const sql = getSql();
+  await sql`
+    UPDATE schema_documents
+    SET pdf_key = ${pdfKey}, updated_at = NOW()
+    WHERE id = ${id} AND user_id = ${userId}
+  `;
+}
+
 export async function deleteSchemaDocument(
   userId: string,
   id: string,

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import {
-  downloadSchemaPdfFromHtml,
+  downloadSchemaPdfDirect,
   printSchemaPreviewIframe,
 } from "@/lib/schemi/download-pdf";
 import type { SchemaDepth, SchemaDocument } from "@/lib/schemi/types";
@@ -43,30 +43,24 @@ export function SchemiResult({
     setActionError(null);
     setBusy(true);
     try {
-      // Prefer printing the live preview iframe → identical layout.
-      try {
-        printSchemaPreviewIframe(previewRef.current);
-        return;
-      } catch {
-        // Fallback: open the same HTML in a new tab and print.
-        await downloadSchemaPdfFromHtml({
-          html,
-          fileName: document.title,
-        });
-      }
+      await downloadSchemaPdfDirect({
+        documentId,
+        fileName: document.title,
+        fresh: true,
+      });
     } catch (err) {
       console.error("[schemi/download]", err);
       setActionError(
         err instanceof Error
           ? err.message
-          : "Impossibile aprire la stampa PDF. Riprova.",
+          : "Download PDF non riuscito. Riprova.",
       );
     } finally {
       setBusy(false);
     }
   }
 
-  async function openPrint() {
+  function openPrint() {
     setActionError(null);
     try {
       printSchemaPreviewIframe(previewRef.current);
@@ -131,7 +125,7 @@ export function SchemiResult({
           disabled={busy}
           onClick={handleDownloadPdf}
         >
-          {busy ? "Apro la stampa…" : "Scarica PDF"}
+          {busy ? "Genero il PDF…" : "Scarica PDF"}
         </button>
         <button type="button" className="schemi-btn-secondary" onClick={openPrint}>
           Stampa
@@ -153,8 +147,8 @@ export function SchemiResult({
       </div>
 
       <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-relaxed text-[#A6C4BA]">
-        In stampa scegli <strong className="text-[#6EE7B7]">Salva come PDF</strong> —
-        il file sarà identico all&apos;anteprima (colonne, box e formule).
+        Download diretto del file <strong className="text-[#6EE7B7]">.pdf</strong> —
+        stesso template dell&apos;anteprima. La prima volta può richiedere qualche secondo.
       </p>
 
       {actionError && (
