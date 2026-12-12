@@ -30,6 +30,27 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function renderKatex(latex: string, displayMode: boolean): string {
+  const fixed = repairLatex(latex);
+  try {
+    return katex.renderToString(fixed, {
+      displayMode,
+      throwOnError: true,
+      strict: "ignore",
+    });
+  } catch {
+    try {
+      return katex.renderToString(fixed, {
+        displayMode,
+        throwOnError: false,
+        strict: "ignore",
+      });
+    } catch {
+      return `<code class="sf-latex-fallback">${escapeHtml(fixed)}</code>`;
+    }
+  }
+}
+
 /** Render inline $...$ and display $$...$$ in mixed Italian/math text. */
 export function renderMixedMath(text: string): string {
   if (!text) return "";
@@ -41,27 +62,8 @@ export function renderMixedMath(text: string): string {
     if (m.index > last) {
       parts.push(escapeHtml(text.slice(last, m.index)));
     }
-    try {
-      if (m[1] != null) {
-        parts.push(
-          katex.renderToString(repairLatex(m[1].trim()), {
-            displayMode: true,
-            throwOnError: false,
-            strict: "ignore",
-          }),
-        );
-      } else if (m[2] != null) {
-        parts.push(
-          katex.renderToString(repairLatex(m[2].trim()), {
-            displayMode: false,
-            throwOnError: false,
-            strict: "ignore",
-          }),
-        );
-      }
-    } catch {
-      parts.push(escapeHtml(m[0]));
-    }
+    if (m[1] != null) parts.push(renderKatex(m[1].trim(), true));
+    else if (m[2] != null) parts.push(renderKatex(m[2].trim(), false));
     last = m.index + m[0].length;
   }
   if (last < text.length) parts.push(escapeHtml(text.slice(last)));
@@ -73,51 +75,23 @@ function renderFormula(block: {
   title?: string;
   caption?: string;
   conditions?: string;
-  sourcePages?: string;
   renderWarning?: boolean;
 }): string {
-  let html: string;
-  try {
-    html = katex.renderToString(block.latex, {
-      displayMode: true,
-      throwOnError: !block.renderWarning,
-      strict: "ignore",
-    });
-  } catch {
-    try {
-      html = katex.renderToString(block.latex, {
-        displayMode: true,
-        throwOnError: false,
-        strict: "ignore",
-      });
-    } catch {
-      html = `<code class="sf-latex-fallback">${escapeHtml(block.latex)}</code>`;
-    }
-  }
-
-  const isWide =
-    block.latex.length > 72 ||
-    /\\begin\{|\\sum|\\int|\\oint|\\prod|\\matrix|\\begin\{cases\}/.test(
-      block.latex,
-    );
-
+  const html = renderKatex(block.latex, true);
   const title = block.title
     ? `<div class="sf-formula-title">${escapeHtml(block.title)}</div>`
     : "";
   const conditions = block.conditions
     ? `<p class="sf-formula-cond">${renderMixedMath(block.conditions)}</p>`
     : "";
-  const pages = block.sourcePages
-    ? `<p class="sf-formula-pages">p. ${escapeHtml(block.sourcePages)}</p>`
-    : "";
   const caption = block.caption
     ? `<p class="sf-caption">${renderMixedMath(block.caption)}</p>`
     : "";
   const warn = block.renderWarning
-    ? `<p class="sf-formula-warn">Verifica questa formula sul materiale</p>`
+    ? `<p class="sf-formula-warn">Verifica sul materiale</p>`
     : "";
 
-  return `<div class="sf-formula${isWide ? " sf-formula-wide" : ""}">${title}<div class="sf-formula-inner">${html}</div>${conditions}${caption}${pages}${warn}</div>`;
+  return `<div class="sf-formula">${title}<div class="sf-formula-inner">${html}</div>${conditions}${caption}${warn}</div>`;
 }
 
 function renderBlock(block: SchemaBlock): string {
@@ -129,13 +103,13 @@ function renderBlock(block: SchemaBlock): string {
     case "formula":
       return renderFormula(block);
     case "definition":
-      return `<div class="sf-box sf-definition"><div class="sf-box-label">Definizione · ${escapeHtml(block.title)}</div><div class="sf-box-body">${renderMixedMath(block.body)}</div></div>`;
+      return `<div class="sf-box sf-definition"><div class="sf-box-label">${escapeHtml(block.title)}</div><div class="sf-box-body">${renderMixedMath(block.body)}</div></div>`;
     case "theorem":
-      return `<div class="sf-box sf-theorem"><div class="sf-box-label">Teorema · ${escapeHtml(block.title)}</div><div class="sf-box-body">${renderMixedMath(block.body)}</div></div>`;
+      return `<div class="sf-box sf-theorem"><div class="sf-box-label">${escapeHtml(block.title)}</div><div class="sf-box-body">${renderMixedMath(block.body)}</div></div>`;
     case "note":
       return `<div class="sf-box sf-note"><div class="sf-box-label">Nota</div><div class="sf-box-body">${renderMixedMath(block.body)}</div></div>`;
     case "example":
-      return `<div class="sf-box sf-example"><div class="sf-box-label">${escapeHtml(block.title || "Esempio")}</div><div class="sf-box-body">${renderMixedMath(block.body)}</div></div>`;
+      return ""; // cheat sheet: skip examples
     case "list": {
       const tag = block.ordered ? "ol" : "ul";
       const items = block.items
@@ -153,11 +127,7 @@ function renderBlock(block: SchemaBlock): string {
             `<tr>${row.map((c) => `<td>${renderMixedMath(c)}</td>`).join("")}</tr>`,
         )
         .join("");
-      return `<div class="sf-table-wrap">${
-        block.caption
-          ? `<p class="sf-caption">${renderMixedMath(block.caption)}</p>`
-          : ""
-      }<table class="sf-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+      return `<div class="sf-table-wrap"><table class="sf-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
     }
     case "constants": {
       const hasValue = block.items.some((it) => Boolean(it.value));
@@ -167,9 +137,7 @@ function renderBlock(block: SchemaBlock): string {
             `<td class="sf-sym">${renderMixedMath(it.symbol)}</td>`,
             `<td>${renderMixedMath(it.meaning)}</td>`,
           ];
-          if (hasValue) {
-            cols.push(`<td>${escapeHtml(it.value || "—")}</td>`);
-          }
+          if (hasValue) cols.push(`<td>${escapeHtml(it.value || "—")}</td>`);
           cols.push(`<td>${escapeHtml(it.unit || "—")}</td>`);
           return `<tr>${cols.join("")}</tr>`;
         })
@@ -184,6 +152,7 @@ function renderBlock(block: SchemaBlock): string {
   }
 }
 
+/** Compact examination cheat-sheet styles (max ~2 A4 pages). */
 const PRINT_CSS = `
 :root {
   --sf-ink: #101f19;
@@ -204,71 +173,69 @@ html, body {
   background: white;
   color: var(--sf-ink);
   font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  font-size: 9.6pt;
-  line-height: 1.38;
+  font-size: 8.4pt;
+  line-height: 1.28;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
 
 .sf-page {
   width: 210mm;
-  min-height: 297mm;
   margin: 0 auto;
-  padding: 11mm 11mm 12mm;
+  padding: 7mm 8mm 8mm;
   background: var(--sf-paper);
 }
 
 .sf-page.landscape {
   width: 297mm;
-  min-height: 210mm;
-  padding: 10mm 12mm;
+  padding: 7mm 9mm;
 }
 
 .sf-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 12px;
-  border-bottom: 2.5px solid var(--sf-accent);
-  padding-bottom: 8px;
-  margin-bottom: 10px;
+  gap: 8px;
+  border-bottom: 2px solid var(--sf-accent);
+  padding-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .sf-brand {
-  font-size: 8pt;
+  font-size: 6.5pt;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--sf-accent);
 }
 
 .sf-meta {
   text-align: right;
-  font-size: 7.5pt;
+  font-size: 6.5pt;
   color: var(--sf-muted);
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 .sf-title {
-  margin: 3px 0 2px;
+  margin: 1px 0 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 16pt;
+  font-size: 12pt;
   font-weight: 700;
   color: var(--sf-ink);
   line-height: 1.15;
 }
 
 .sf-subtitle {
-  margin: 0;
-  font-size: 8.5pt;
+  margin: 1px 0 0;
+  font-size: 7pt;
   color: var(--sf-muted);
 }
 
 .sf-topics {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin: 0 0 10px;
+  gap: 3px;
+  margin: 0 0 5px;
 }
 
 .sf-topic {
@@ -276,199 +243,137 @@ html, body {
   background: var(--sf-accent-soft);
   color: var(--sf-accent-deep);
   border-radius: 999px;
-  padding: 1px 8px;
-  font-size: 7pt;
+  padding: 0 6px;
+  font-size: 6pt;
   font-weight: 700;
 }
 
 .sf-columns {
   column-count: 2;
-  column-gap: 6mm;
+  column-gap: 4.5mm;
   column-rule: 1px solid var(--sf-line);
-  column-fill: balance;
+  column-fill: auto;
 }
 
-.sf-page.landscape .sf-columns {
-  column-count: 3;
-  column-gap: 5mm;
-}
-
-.sf-page.sf-single .sf-columns {
-  column-count: 1;
-  column-rule: none;
-}
+.sf-page.landscape .sf-columns { column-count: 3; column-gap: 4mm; }
+.sf-page.sf-single .sf-columns { column-count: 1; column-rule: none; }
 
 .sf-section {
-  break-inside: avoid-column;
-  page-break-inside: avoid;
-  margin: 0 0 9px;
-  padding: 0 0 7px;
+  margin: 0 0 4px;
+  padding: 0 0 3px;
   border-bottom: 1px dashed #d7e6de;
+  break-inside: auto;
 }
 
 .sf-section:last-child { border-bottom: 0; }
 
 .sf-section-title {
-  margin: 0 0 6px;
-  padding: 3px 0 3px 7px;
-  border-left: 3px solid var(--sf-accent);
-  background: linear-gradient(90deg, var(--sf-accent-soft), transparent 85%);
+  margin: 0 0 3px;
+  padding: 1px 0 1px 5px;
+  border-left: 2.5px solid var(--sf-accent);
+  background: linear-gradient(90deg, var(--sf-accent-soft), transparent 80%);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 10.5pt;
+  font-size: 8.5pt;
   font-weight: 700;
   color: var(--sf-accent-deep);
   break-after: avoid;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  align-items: baseline;
 }
 
-.sf-section-pages {
-  font-family: "Segoe UI", Arial, sans-serif;
-  font-size: 7pt;
-  font-weight: 600;
-  color: var(--sf-muted);
-  white-space: nowrap;
-}
-
-.sf-gen-notes {
-  margin: 8px 0 4px;
-  padding: 6px 8px;
-  border: 1px dashed #e8d3a2;
-  background: #fffaf0;
-  font-size: 7.5pt;
-  color: #8a5a10;
-  column-span: all;
-}
-
-.sf-h2 {
-  margin: 7px 0 4px;
-  font-size: 9.5pt;
+.sf-h2, .sf-h3 {
+  margin: 3px 0 2px;
+  font-size: 8pt;
   font-weight: 700;
   color: var(--sf-ink);
   break-after: avoid;
 }
+.sf-h3 { color: var(--sf-muted); font-size: 7.5pt; }
 
-.sf-h3 {
-  margin: 6px 0 3px;
-  font-size: 9pt;
-  font-weight: 700;
-  color: var(--sf-muted);
-  break-after: avoid;
-}
-
-.sf-p { margin: 0 0 5px; }
+.sf-p { margin: 0 0 3px; }
 
 .sf-formula {
-  margin: 4px 0 6px;
-  padding: 5px 7px;
+  margin: 2px 0 3px;
+  padding: 3px 5px;
   background: var(--sf-formula-bg);
   border: 1px solid #cfe8dc;
-  border-left: 3px solid var(--sf-accent);
-  border-radius: 5px;
+  border-left: 2.5px solid var(--sf-accent);
+  border-radius: 3px;
   overflow-x: auto;
   break-inside: avoid;
+  page-break-inside: avoid;
   text-align: center;
 }
 
-.sf-formula-wide {
-  column-span: all;
-  break-inside: avoid;
-  margin-top: 6px;
-  margin-bottom: 8px;
-}
-
 .sf-formula-title {
-  margin: 0 0 3px;
-  font-size: 7.2pt;
+  margin: 0 0 1px;
+  font-size: 6.5pt;
   font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: none;
   color: var(--sf-accent-deep);
   text-align: left;
 }
 
 .sf-formula-inner { overflow-x: auto; }
-
 .sf-formula-cond {
-  margin: 3px 0 0;
-  font-size: 7pt;
+  margin: 1px 0 0;
+  font-size: 6.2pt;
   color: var(--sf-muted);
   text-align: left;
   font-style: italic;
 }
-
-.sf-formula-pages {
-  margin: 2px 0 0;
-  font-size: 6.5pt;
-  color: #7a9488;
-  text-align: right;
-}
-
 .sf-formula-warn {
-  margin: 2px 0 0;
-  font-size: 6.5pt;
+  margin: 1px 0 0;
+  font-size: 6pt;
   color: #9a3412;
   text-align: left;
 }
-
 .sf-latex-fallback {
-  font-size: 8pt;
+  font-size: 7pt;
   color: #9a3412;
   word-break: break-word;
 }
-
 .sf-caption {
-  margin: 3px 0 0;
-  font-size: 7pt;
+  margin: 1px 0 0;
+  font-size: 6.2pt;
   color: var(--sf-muted);
   text-align: center;
 }
 
 .sf-box {
-  margin: 4px 0 6px;
-  border-radius: 6px;
+  margin: 2px 0 3px;
+  border-radius: 3px;
   border: 1px solid var(--sf-line);
   break-inside: avoid;
+  page-break-inside: avoid;
   overflow: hidden;
   background: #fff;
 }
-
 .sf-box-label {
-  padding: 3px 8px;
-  font-size: 7pt;
+  padding: 1px 5px;
+  font-size: 6pt;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
-
-.sf-box-body { padding: 5px 8px 7px; font-size: 9pt; }
+.sf-box-body { padding: 3px 5px 4px; font-size: 7.5pt; }
 
 .sf-definition { border-color: #b7cfe8; }
 .sf-definition .sf-box-label { background: #e8f2fc; color: #1a4f7a; }
-
 .sf-theorem { border-color: #d3bcec; }
 .sf-theorem .sf-box-label { background: #f3e9fb; color: #5a2d86; }
-
 .sf-note { border-color: #e8d3a2; }
 .sf-note .sf-box-label { background: #fff6e4; color: #8a5a10; }
 
-.sf-example { border-color: #b7d8ca; }
-.sf-example .sf-box-label { background: var(--sf-accent-soft); color: var(--sf-accent-deep); }
+.sf-list { margin: 1px 0 3px 0.85rem; padding: 0; }
+.sf-list li { margin-bottom: 1px; }
 
-.sf-list { margin: 2px 0 6px 1rem; padding: 0; }
-.sf-list li { margin-bottom: 2px; }
-
-.sf-table-wrap { margin: 4px 0 7px; break-inside: avoid; }
+.sf-table-wrap { margin: 2px 0 3px; break-inside: avoid; }
 .sf-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 7.8pt;
+  font-size: 6.8pt;
 }
 .sf-table th, .sf-table td {
   border: 1px solid var(--sf-line);
-  padding: 3px 5px;
+  padding: 1px 3px;
   text-align: left;
   vertical-align: top;
 }
@@ -479,31 +384,25 @@ html, body {
 }
 .sf-sym { font-weight: 700; white-space: nowrap; }
 
-.katex { font-size: 1.02em; }
-.katex-display { margin: 0.2em 0; }
+.katex { font-size: 0.95em; }
+.katex-display { margin: 0.08em 0; }
 
 .sf-footer {
-  margin-top: 10px;
-  padding-top: 6px;
-  border-top: 1.5px solid var(--sf-accent);
+  margin-top: 5px;
+  padding-top: 3px;
+  border-top: 1px solid var(--sf-accent);
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  font-size: 7pt;
+  gap: 8px;
+  font-size: 6pt;
   color: var(--sf-muted);
 }
-
 .sf-footer strong { color: var(--sf-gold); }
 
 @media print {
   @page {
     size: A4;
-    margin: 12mm 10mm 14mm;
-    @bottom-center {
-      content: "claudiotutoring.com · " counter(page);
-      font-size: 7pt;
-      color: #4a675c;
-    }
+    margin: 8mm 7mm 10mm;
   }
   html, body {
     background: white !important;
@@ -512,24 +411,18 @@ html, body {
   }
   .sf-page {
     width: auto !important;
-    min-height: auto !important;
+    min-height: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
-    box-shadow: none !important;
   }
-  .sf-columns {
-    column-fill: auto;
-  }
+  .sf-columns { column-fill: auto; }
   .sf-section-title, .sf-h2, .sf-h3 {
     break-after: avoid;
     page-break-after: avoid;
   }
-  .sf-section, .sf-box, .sf-formula, .sf-table-wrap {
+  .sf-formula, .sf-box, .sf-table-wrap {
     break-inside: avoid;
     page-break-inside: avoid;
-  }
-  .sf-formula-wide {
-    column-span: all;
   }
   .sf-footer { display: none; }
 }
@@ -539,43 +432,24 @@ export function renderSchemaDocumentHtml(doc: SchemaDocument): string {
   const landscape = doc.pageFormat === "a4-landscape";
   const date = new Intl.DateTimeFormat("it-IT", {
     day: "2-digit",
-    month: "long",
+    month: "short",
     year: "numeric",
   }).format(new Date(doc.generatedAt));
 
   const topics = doc.topics
-    .slice(0, 12)
+    .slice(0, 8)
     .map((t) => `<span class="sf-topic">${escapeHtml(t)}</span>`)
     .join("");
 
   const sections = doc.sections
     .map((sec, i) => {
-      const blocks = sec.blocks.map(renderBlock).join("\n");
-      const pages = sec.sourcePages
-        ? `<span class="sf-section-pages">p. ${escapeHtml(sec.sourcePages)}</span>`
-        : "";
-      return `<section class="sf-section"><h2 class="sf-section-title">${i + 1}. ${renderMixedMath(sec.title)}${pages}</h2>${blocks}</section>`;
+      const blocks = sec.blocks.map(renderBlock).filter(Boolean).join("\n");
+      return `<section class="sf-section"><h2 class="sf-section-title">${i + 1}. ${escapeHtml(sec.title)}</h2>${blocks}</section>`;
     })
     .join("\n");
 
-  const notes =
-    doc.generationNotes && doc.generationNotes.length > 0
-      ? `<div class="sf-gen-notes">${doc.generationNotes
-          .map((n) => `<p>${escapeHtml(n)}</p>`)
-          .join("")}</div>`
-      : "";
-
-  // Columns for formulari and compact/balanced docs; single column only for detailed riassunti.
-  const useColumns =
-    doc.docType === "formulario" ||
-    doc.docType === "completo" ||
-    doc.depth !== "dettagliato";
-
-  const pageClass = [
-    "sf-page",
-    landscape ? "landscape" : "",
-    useColumns ? "" : "sf-single",
-  ]
+  // Always two columns for cheat-sheet density (3 in landscape).
+  const pageClass = ["sf-page", landscape ? "landscape" : ""]
     .filter(Boolean)
     .join(" ");
 
@@ -591,23 +465,22 @@ export function renderSchemaDocumentHtml(doc: SchemaDocument): string {
   <article class="${pageClass}">
     <header class="sf-header">
       <div>
-        <div class="sf-brand">ClaudioTutoring · Schemi e Formulari</div>
+        <div class="sf-brand">ClaudioTutoring · Formulario</div>
         <h1 class="sf-title">${escapeHtml(doc.title)}</h1>
         <p class="sf-subtitle">${escapeHtml(doc.subject)} · ${DOC_TYPE_LABELS[doc.docType]} · ${DEPTH_LABELS[doc.depth]}</p>
       </div>
       <div class="sf-meta">
         <div>${escapeHtml(date)}</div>
-        <div>${landscape ? "A4 orizzontale" : "A4 verticale"}</div>
+        <div>Max 2 pag. A4</div>
       </div>
     </header>
     ${topics ? `<div class="sf-topics">${topics}</div>` : ""}
     <div class="sf-columns">
       ${sections}
-      ${notes}
     </div>
     <footer class="sf-footer">
-      <div>Documento didattico · <strong>claudiotutoring.com</strong></div>
-      <div>Verifica le formule sul materiale ufficiale del corso</div>
+      <div><strong>claudiotutoring.com</strong></div>
+      <div>Verifica le formule sul materiale del corso</div>
     </footer>
   </article>
 </body>
@@ -615,8 +488,9 @@ export function renderSchemaDocumentHtml(doc: SchemaDocument): string {
 }
 
 export function estimatePageCount(doc: SchemaDocument): number {
-  if (doc.pageEstimate) return doc.pageEstimate;
   const blocks = doc.sections.reduce((n, s) => n + s.blocks.length, 0);
-  const perPage = doc.depth === "compatto" ? 18 : doc.depth === "dettagliato" ? 10 : 14;
-  return Math.max(1, Math.ceil(blocks / perPage));
+  const perPage = doc.depth === "compatto" ? 22 : doc.depth === "dettagliato" ? 16 : 18;
+  const estimated = Math.max(1, Math.ceil(blocks / perPage));
+  // Hard product rule: never claim more than 2 pages.
+  return Math.min(2, doc.pageEstimate ? Math.min(2, doc.pageEstimate) : estimated);
 }

@@ -191,51 +191,58 @@ export async function requestSchemaGeneration(input: {
     pdfAvailable: boolean;
   } | null = null;
 
+  const handleLine = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let event: {
+      type?: string;
+      message?: string;
+      error?: string;
+      document?: SchemaDocument;
+      documentId?: string;
+      html?: string;
+      pageCount?: number;
+      pdfAvailable?: boolean;
+    };
+    try {
+      event = JSON.parse(trimmed) as typeof event;
+    } catch {
+      return;
+    }
+    if (event.type === "progress" && event.message) {
+      onStatus(event.message);
+    } else if (event.type === "error") {
+      throw new Error(event.error || "Generazione non riuscita.");
+    } else if (event.type === "done") {
+      if (!event.document || !event.documentId || !event.html) {
+        throw new Error("Risposta di generazione incompleta.");
+      }
+      result = {
+        document: event.document,
+        documentId: event.documentId,
+        html: event.html,
+        pageCount: event.pageCount ?? 1,
+        pdfAvailable: Boolean(event.pdfAvailable),
+      };
+    }
+  };
+
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split("\n");
     buffer = lines.pop() ?? "";
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed) continue;
-      let event: {
-        type?: string;
-        message?: string;
-        error?: string;
-        document?: SchemaDocument;
-        documentId?: string;
-        html?: string;
-        pageCount?: number;
-        pdfAvailable?: boolean;
-      };
-      try {
-        event = JSON.parse(trimmed) as typeof event;
-      } catch {
-        continue;
-      }
-      if (event.type === "progress" && event.message) {
-        onStatus(event.message);
-      } else if (event.type === "error") {
-        throw new Error(event.error || "Generazione non riuscita.");
-      } else if (event.type === "done") {
-        if (!event.document || !event.documentId || !event.html) {
-          throw new Error("Risposta di generazione incompleta.");
-        }
-        result = {
-          document: event.document,
-          documentId: event.documentId,
-          html: event.html,
-          pageCount: event.pageCount ?? 1,
-          pdfAvailable: Boolean(event.pdfAvailable),
-        };
-      }
-    }
+    for (const line of lines) handleLine(line);
   }
+  // Flush final NDJSON line (may lack trailing newline).
+  buffer += decoder.decode();
+  if (buffer.trim()) handleLine(buffer);
 
   if (!result) {
-    throw new Error("Generazione interrotta senza risultato. Riprova.");
+    throw new Error(
+      "Generazione interrotta (timeout o connessione). Su dispense lunghe riprova, oppure seleziona meno argomenti.",
+    );
   }
   onStatus("Preparazione del PDF…");
   return result;

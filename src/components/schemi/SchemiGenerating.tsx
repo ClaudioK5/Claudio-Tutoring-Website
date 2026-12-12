@@ -1,24 +1,18 @@
 type Props = { status: string };
 
 const STEPS = [
-  "Analisi del documento",
-  "Identificazione degli argomenti",
+  "Analisi del materiale",
   "Estrazione delle formule",
-  "Revisione del formulario",
-  "Impaginazione",
-  "Generazione del PDF",
+  "Compatto a max 2 pagine",
+  "Preparazione del PDF",
 ];
 
 function activeStepIndex(status: string): number {
   const s = status.toLowerCase();
-  if (s.includes("pdf") || s.includes("preparazione del pdf")) return 5;
-  if (s.includes("impagin")) return 4;
-  if (s.includes("revision") || s.includes("integraz")) return 3;
-  if (s.includes("estrazione") || s.includes("formule") || s.includes("capitolo") || s.includes("/"))
-    return 2;
-  if (s.includes("argoment") || s.includes("identific")) return 1;
-  if (s.includes("analis") || s.includes("carico") || s.includes("upload")) return 0;
-  return 2;
+  if (s.includes("pdf") || s.includes("preparazione")) return 3;
+  if (s.includes("compatto") || s.includes("2 pag") || s.includes("impagin")) return 2;
+  if (s.includes("estrazione") || s.includes("formule") || s.includes("ricompatt")) return 1;
+  return 0;
 }
 
 export function SchemiGenerating({ status }: Props) {
@@ -28,7 +22,7 @@ export function SchemiGenerating({ status }: Props) {
     <div className="schemi-enter mx-auto max-w-lg py-16 text-center">
       <div className="schemi-spinner mx-auto" aria-hidden />
       <h2 className="mt-8 font-display text-3xl !text-[#F1F5F3]">
-        Stiamo preparando il tuo documento
+        Stiamo preparando il formulario
       </h2>
       <p className="mt-3 text-sm text-[#A6C4BA]">{status}</p>
 
@@ -54,8 +48,8 @@ export function SchemiGenerating({ status }: Props) {
         ))}
       </ul>
       <p className="mt-8 text-xs leading-relaxed text-[#A6C4BA]">
-        Per dispense molto lunghe l&apos;estrazione procede capitolo per capitolo.
-        Nessuna percentuale inventata: lo stato riflette la fase reale.
+        Formulario d&apos;esame: preferibilmente 1 pagina, massimo 2. Di solito
+        bastano pochi secondi.
       </p>
     </div>
   );

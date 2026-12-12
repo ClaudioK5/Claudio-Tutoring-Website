@@ -147,8 +147,9 @@ export function SchemiResult({
       </div>
 
       <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-relaxed text-[#A6C4BA]">
-        Download diretto del file <strong className="text-[#6EE7B7]">.pdf</strong> —
-        stesso template dell&apos;anteprima. La prima volta può richiedere qualche secondo.
+        Formulario compatto (max 2 pagine). Download diretto{" "}
+        <strong className="text-[#6EE7B7]">.pdf</strong> — stesso layout
+        dell&apos;anteprima.
       </p>
 
       {actionError && (

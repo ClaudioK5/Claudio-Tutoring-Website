@@ -51,17 +51,17 @@ const DEPTHS: { id: SchemaDepth; label: string; hint: string }[] = [
   {
     id: "compatto",
     label: "Essenziale",
-    hint: "Formule chiave di ogni macro-argomento",
+    hint: "Preferibilmente 1 pagina — solo formule indispensabili",
   },
   {
     id: "equilibrato",
     label: "Equilibrato",
-    hint: "Fondamentali + casi particolari + condizioni",
+    hint: "1–2 pagine — fondamentali + condizioni essenziali",
   },
   {
     id: "dettagliato",
     label: "Completo",
-    hint: "Approfondito: derivate, tabelle, osservazioni",
+    hint: "Max 2 pagine — più denso, più casi particolari",
   },
 ];
 
@@ -218,8 +218,8 @@ export function SchemiConfig({
           ))}
         </div>
         <p className="mt-2 text-xs text-[#A6C4BA]">
-          {DEPTHS.find((d) => d.id === draft.depth)?.hint}
-          . La modalità cambia la profondità, non i capitoli analizzati.
+          {DEPTHS.find((d) => d.id === draft.depth)?.hint}. Mai oltre 2 pagine
+          A4.
         </p>
       </div>
 

@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import {
   deleteR2Objects,
@@ -32,7 +31,7 @@ import type {
 } from "@/lib/schemi/types";
 
 export const runtime = "nodejs";
-export const maxDuration = 300;
+export const maxDuration = 120;
 
 function parseConfig(raw: unknown): SchemaConfig {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;

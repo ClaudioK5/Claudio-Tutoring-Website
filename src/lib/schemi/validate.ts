@@ -21,6 +21,19 @@ function asStringArray(v: unknown): string[] {
   return v.map((x) => asString(x)).filter(Boolean);
 }
 
+/**
+ * If the model dumped raw LaTeX commands without $...$, wrap command runs
+ * so KaTeX can render them in definitions/notes/conditions.
+ */
+function ensureMathDelimiters(text: string): string {
+  if (!text || text.includes("$")) return text;
+  if (!/\\[a-zA-Z]+/.test(text)) return text;
+  return text.replace(
+    /\\[a-zA-Z]+(?:\s*\{[^{}]*\})*(?:\s*_\{[^{}]*\}|\s*\^[{\w}]|\s*_[{\w}])*/g,
+    (m) => `$${m}$`,
+  );
+}
+
 function stripBomAndFences(raw: string): string {
   let s = raw.trim().replace(/^\uFEFF/, "");
   const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -226,25 +239,28 @@ function normalizeBlock(raw: unknown): SchemaBlock | null {
       latex,
       title: asString(o.title || o.name) || undefined,
       caption: asString(o.caption) || undefined,
-      conditions: asString(o.conditions || o.validity || o.ipotesi) || undefined,
+      conditions:
+        ensureMathDelimiters(
+          asString(o.conditions || o.validity || o.ipotesi),
+        ) || undefined,
       sourcePages: asString(o.sourcePages || o.pages || o.pageRef) || undefined,
       renderWarning: ok ? undefined : true,
     };
   }
   if (kind === "definition" || kind === "definizione") {
     const title = asString(o.title) || "Definizione";
-    const body = repairMixedMathText(asString(o.body || o.text));
+    const body = ensureMathDelimiters(repairMixedMathText(asString(o.body || o.text)));
     if (!body) return null;
     return { kind: "definition", title, body };
   }
   if (kind === "theorem" || kind === "teorema") {
     const title = asString(o.title) || "Teorema";
-    const body = repairMixedMathText(asString(o.body || o.text));
+    const body = ensureMathDelimiters(repairMixedMathText(asString(o.body || o.text)));
     if (!body) return null;
     return { kind: "theorem", title, body };
   }
   if (kind === "note" || kind === "nota" || kind === "warning" || kind === "osservazione") {
-    const body = repairMixedMathText(asString(o.body || o.text));
+    const body = ensureMathDelimiters(repairMixedMathText(asString(o.body || o.text)));
     if (!body) return null;
     return { kind: "note", body };
   }
