@@ -8,20 +8,12 @@ import {
 import { isPlatformDbConfigured } from "@/lib/platform/db";
 import { getPlatformUserById } from "@/lib/platform/users";
 import {
-  classifyUpload,
-  generateSchemaDocument,
-  uploadToDeepSeek,
-} from "@/lib/schemi/deepseek";
-import {
-  estimatePageCount,
-  renderSchemaDocumentHtml,
-} from "@/lib/schemi/html-template";
-import {
   SCHEMI_DOCS_PREFIX,
   SCHEMI_FREE_STANDARD_LIMIT,
   SCHEMI_MAX_FILES,
   SCHEMI_R2_PREFIX,
 } from "@/lib/schemi/limits";
+import { generateFormularioWithOpenAI } from "@/lib/schemi/openai";
 import { countSchemaDocuments, saveSchemaDocument } from "@/lib/schemi/store";
 import type {
   SchemaConfig,
@@ -31,7 +23,7 @@ import type {
 } from "@/lib/schemi/types";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 function parseConfig(raw: unknown): SchemaConfig {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -74,7 +66,6 @@ function parseConfig(raw: unknown): SchemaConfig {
 export async function POST(request: Request) {
   const tempKeys: string[] = [];
   const encoder = new TextEncoder();
-
   const stream = new TransformStream<Uint8Array, Uint8Array>();
   const writer = stream.writable.getWriter();
 
@@ -84,8 +75,12 @@ export async function POST(request: Request) {
 
   const run = async () => {
     try {
-      if (!process.env.DEEPSEEK_API_KEY?.trim()) {
-        await send({ type: "error", error: "DEEPSEEK_API_KEY non configurata." });
+      if (!process.env.OPENAI_API_KEY?.trim()) {
+        await send({
+          type: "error",
+          error:
+            "OPENAI_API_KEY non configurata. Aggiungila in .env.local e su Vercel.",
+        });
         return;
       }
 
@@ -149,88 +144,62 @@ export async function POST(request: Request) {
         return;
       }
 
-      await send({ type: "progress", message: "Analisi del documento…" });
+      await send({ type: "progress", message: "Preparazione materiale…" });
 
-      const fileNames: string[] = [];
-      let fileIds: string[] = [];
+      const files: { buffer: Buffer; fileName: string; contentType: string }[] =
+        [];
 
       if (r2Items.length > 0) {
         if (!isR2Configured()) {
           await send({ type: "error", error: "R2 non configurato." });
           return;
         }
-
-        const prepared: {
-          key: string;
-          fileName: string;
-          type: string;
-          buffer: Buffer;
-        }[] = [];
-
         for (const item of r2Items) {
           const key = String(item.key ?? "");
-          const fileName = String(item.fileName ?? "materiale");
+          const fileName = String(item.fileName ?? "materiale.pdf");
           if (!key.startsWith(SCHEMI_R2_PREFIX)) {
             await send({ type: "error", error: "Chiave R2 non valida." });
             return;
           }
           tempKeys.push(key);
           const { buffer, contentType } = await getR2ObjectBuffer(key);
-          const type =
-            item.contentType || contentType || "application/octet-stream";
-          prepared.push({ key, fileName, type, buffer });
-          fileNames.push(fileName);
+          files.push({
+            buffer,
+            fileName,
+            contentType:
+              item.contentType || contentType || "application/pdf",
+          });
         }
-
-        await send({
-          type: "progress",
-          message: "Caricamento materiale sul motore AI…",
-        });
-
-        fileIds = await Promise.all(
-          prepared.map(async (item) => {
-            const { purpose } = classifyUpload({
-              name: item.fileName,
-              type: item.type,
-              size: item.buffer.byteLength,
-            });
-            const blob = new Blob([new Uint8Array(item.buffer)], {
-              type: item.type,
-            });
-            return uploadToDeepSeek(blob, item.fileName, purpose);
-          }),
-        );
       }
 
-      const document = await generateSchemaDocument({
+      const result = await generateFormularioWithOpenAI({
         config,
-        fileIds,
-        fileNames,
+        files,
         onProgress: (message) => {
           void send({ type: "progress", message });
         },
       });
 
-      await send({ type: "progress", message: "Impaginazione…" });
-      const html = renderSchemaDocumentHtml(document);
-      const pageCount = estimatePageCount(document);
+      console.info("[schemi/openai metrics]", result.metrics);
 
-      let htmlKey: string | null = null;
+      await send({ type: "progress", message: "Salvataggio…" });
+
+      let pdfKey: string | null = null;
       if (isR2Configured()) {
-        htmlKey = `${SCHEMI_DOCS_PREFIX}${platformUser.id}/${crypto.randomUUID()}.html`;
+        pdfKey = `${SCHEMI_DOCS_PREFIX}${platformUser.id}/${crypto.randomUUID()}.pdf`;
         await putR2Object({
-          key: htmlKey,
-          body: Buffer.from(html, "utf8"),
-          contentType: "text/html; charset=utf-8",
+          key: pdfKey,
+          body: result.pdf,
+          contentType: "application/pdf",
         });
       }
 
       const documentId = await saveSchemaDocument({
         userId: platformUser.id,
-        document,
-        htmlKey,
-        pdfKey: null,
-        pageCount,
+        document: result.document,
+        htmlKey: null,
+        pdfKey,
+        pageCount: result.pageCount,
       });
 
       if (tempKeys.length > 0) {
@@ -240,10 +209,12 @@ export async function POST(request: Request) {
       await send({
         type: "done",
         documentId,
-        document,
-        html,
-        pageCount,
+        document: result.document,
+        pageCount: result.pageCount,
         pdfAvailable: true,
+        // Tiny placeholder HTML — preview uses the real PDF endpoint.
+        html: `<!DOCTYPE html><html><body style="font-family:system-ui;padding:2rem;text-align:center"><p>PDF pronto (${result.pageCount} pag.).</p></body></html>`,
+        metrics: result.metrics,
         accessLevel: platformUser.accessLevel,
       });
     } catch (err) {

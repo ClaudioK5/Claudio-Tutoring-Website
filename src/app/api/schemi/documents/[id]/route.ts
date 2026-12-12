@@ -4,20 +4,16 @@ import {
   deleteR2Objects,
   getR2ObjectBuffer,
   isR2Configured,
-  putR2Object,
 } from "@/lib/eserciziari/r2";
-import { SCHEMI_DOCS_PREFIX } from "@/lib/schemi/limits";
-import { estimatePageCount, renderSchemaDocumentHtml } from "@/lib/schemi/html-template";
+import { estimatePageCount } from "@/lib/schemi/html-template";
 import {
   deleteSchemaDocument,
   getSchemaDocumentForUser,
   renameSchemaDocument,
-  updateSchemaDocumentPdfKey,
 } from "@/lib/schemi/store";
-import { htmlToPdfBuffer } from "@/lib/schemi/pdf";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 60;
 
 function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
@@ -38,81 +34,36 @@ export async function GET(request: Request, ctx: Ctx) {
     const format = url.searchParams.get("format") || "json";
 
     if (format === "html") {
-      let html = renderSchemaDocumentHtml(found.document);
-      if (found.row.htmlKey && isR2Configured()) {
-        try {
-          const { buffer } = await getR2ObjectBuffer(found.row.htmlKey);
-          html = buffer.toString("utf8");
-        } catch {
-          /* regenerate below */
-        }
-      }
-      return new NextResponse(html, {
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "private, no-store",
-        },
-      });
+      return jsonError(
+        "Anteprima HTML non disponibile. Scarica il PDF generato.",
+        410,
+      );
     }
 
     if (format === "pdf") {
       const filename = `${found.row.title.replace(/[^\w\- ]+/g, "").slice(0, 80) || "schema"}.pdf`;
-      const force = url.searchParams.get("fresh") === "1";
+      const inline = url.searchParams.get("inline") === "1";
 
-      // Serve cached PDF when available (unless fresh=1).
-      if (!force && found.row.pdfKey && isR2Configured()) {
-        try {
-          const { buffer } = await getR2ObjectBuffer(found.row.pdfKey);
-          return new NextResponse(new Uint8Array(buffer), {
-            headers: {
-              "Content-Type": "application/pdf",
-              "Content-Disposition": `attachment; filename="${filename}"`,
-              "Cache-Control": "private, no-store",
-            },
-          });
-        } catch {
-          /* regenerate below */
-        }
-      }
-
-      // Always render from current template so PDF matches latest preview styles.
-      const html = renderSchemaDocumentHtml(found.document);
-      const landscape = found.document.pageFormat === "a4-landscape";
-
-      let pdf: Buffer;
-      try {
-        pdf = await htmlToPdfBuffer(html, { landscape });
-      } catch (err) {
-        console.error("[schemi/documents pdf]", err);
+      if (!found.row.pdfKey || !isR2Configured()) {
         return jsonError(
-          err instanceof Error
-            ? err.message
-            : "Generazione PDF non riuscita. Riprova tra poco.",
-          503,
+          "PDF non disponibile. Rigenera il formulario.",
+          404,
         );
       }
 
-      if (isR2Configured()) {
-        try {
-          const pdfKey = `${SCHEMI_DOCS_PREFIX}${session.user.id}/${id}.pdf`;
-          await putR2Object({
-            key: pdfKey,
-            body: pdf,
-            contentType: "application/pdf",
-          });
-          await updateSchemaDocumentPdfKey(session.user.id, id, pdfKey);
-        } catch (err) {
-          console.error("[schemi/documents pdf cache]", err);
-        }
+      try {
+        const { buffer } = await getR2ObjectBuffer(found.row.pdfKey);
+        return new NextResponse(new Uint8Array(buffer), {
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${filename}"`,
+            "Cache-Control": "private, no-store",
+          },
+        });
+      } catch (err) {
+        console.error("[schemi/documents pdf]", err);
+        return jsonError("Impossibile leggere il PDF salvato.", 503);
       }
-
-      return new NextResponse(new Uint8Array(pdf), {
-        headers: {
-          "Content-Type": "application/pdf",
-          "Content-Disposition": `attachment; filename="${filename}"`,
-          "Cache-Control": "private, no-store",
-        },
-      });
     }
 
     return NextResponse.json({

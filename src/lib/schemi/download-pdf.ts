@@ -1,15 +1,14 @@
 /**
- * Direct PDF download (one click → .pdf file).
- * Server renders the same HTML template with Chromium and returns the file.
+ * Direct PDF download (one click → .pdf file stored on R2 from OpenAI).
  */
 
 export async function downloadSchemaPdfDirect(input: {
   documentId: string;
   fileName: string;
-  fresh?: boolean;
 }): Promise<void> {
-  const qs = input.fresh ? "?format=pdf&fresh=1" : "?format=pdf";
-  const res = await fetch(`/api/schemi/documents/${input.documentId}${qs}`);
+  const res = await fetch(
+    `/api/schemi/documents/${input.documentId}?format=pdf`,
+  );
 
   if (!res.ok) {
     let message = "Download PDF non riuscito.";
@@ -35,16 +34,4 @@ export async function downloadSchemaPdfDirect(input: {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-}
-
-/** Optional: print preview (kept for the Stampa button). */
-export function printSchemaPreviewIframe(
-  iframe: HTMLIFrameElement | null,
-): void {
-  const win = iframe?.contentWindow;
-  if (!win) {
-    throw new Error("Anteprima non pronta. Attendi un secondo e riprova.");
-  }
-  win.focus();
-  win.print();
 }

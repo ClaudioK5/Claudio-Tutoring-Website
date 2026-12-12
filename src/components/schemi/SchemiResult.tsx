@@ -1,11 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
-import {
-  downloadSchemaPdfDirect,
-  printSchemaPreviewIframe,
-} from "@/lib/schemi/download-pdf";
+import { useEffect, useState } from "react";
+import { downloadSchemaPdfDirect } from "@/lib/schemi/download-pdf";
 import type { SchemaDepth, SchemaDocument } from "@/lib/schemi/types";
 import { DEPTH_LABELS, DOC_TYPE_LABELS } from "@/lib/schemi/types";
 
@@ -22,22 +19,42 @@ type Props = {
 export function SchemiResult({
   document,
   documentId,
-  html,
   pageCount,
   onEdit,
   onNew,
   onRegenerate,
 }: Props) {
-  const srcDoc = useMemo(() => html, [html]);
-  const previewRef = useRef<HTMLIFrameElement>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const date = new Intl.DateTimeFormat("it-IT", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   }).format(new Date(document.generatedAt));
+
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/schemi/documents/${documentId}?format=pdf&inline=1`,
+        );
+        if (!res.ok || cancelled) return;
+        const blob = await res.blob();
+        objectUrl = URL.createObjectURL(blob);
+        if (!cancelled) setPreviewUrl(objectUrl);
+      } catch {
+        /* preview optional */
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [documentId]);
 
   async function handleDownloadPdf() {
     setActionError(null);
@@ -46,7 +63,6 @@ export function SchemiResult({
       await downloadSchemaPdfDirect({
         documentId,
         fileName: document.title,
-        fresh: true,
       });
     } catch (err) {
       console.error("[schemi/download]", err);
@@ -60,43 +76,16 @@ export function SchemiResult({
     }
   }
 
-  function openPrint() {
-    setActionError(null);
-    try {
-      printSchemaPreviewIframe(previewRef.current);
-    } catch {
-      const w = window.open(
-        `/api/schemi/documents/${documentId}?format=html`,
-        "_blank",
-      );
-      if (!w) {
-        setActionError("Popup bloccato dal browser.");
-        return;
-      }
-      const timer = window.setInterval(() => {
-        try {
-          if (w.document.readyState === "complete") {
-            window.clearInterval(timer);
-            w.focus();
-            w.print();
-          }
-        } catch {
-          /* wait */
-        }
-      }, 400);
-    }
-  }
-
   return (
     <div className="schemi-enter">
       <div className="text-center">
-        <span className="schemi-badge">Documento pronto</span>
+        <span className="schemi-badge">Formulario pronto</span>
         <h2 className="mt-4 font-display text-3xl !text-[#F1F5F3] sm:text-4xl">
           {document.title}
         </h2>
         <p className="mt-3 text-sm text-[#A6C4BA]">
           {document.subject} · {DOC_TYPE_LABELS[document.docType]} ·{" "}
-          {DEPTH_LABELS[document.depth]} · ~{pageCount} pag. · {date}
+          {DEPTH_LABELS[document.depth]} · {pageCount} pag. · {date}
         </p>
         {document.topics.length > 0 && (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -110,12 +99,17 @@ export function SchemiResult({
       </div>
 
       <div className="schemi-card mt-8 overflow-hidden p-2 sm:p-3">
-        <iframe
-          ref={previewRef}
-          title="Anteprima documento"
-          className="h-[70vh] w-full rounded-xl bg-white"
-          srcDoc={srcDoc}
-        />
+        {previewUrl ? (
+          <iframe
+            title="Anteprima PDF"
+            className="h-[70vh] w-full rounded-xl bg-white"
+            src={previewUrl}
+          />
+        ) : (
+          <div className="flex h-[40vh] items-center justify-center text-sm text-[#A6C4BA]">
+            Carico anteprima PDF…
+          </div>
+        )}
       </div>
 
       <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -125,10 +119,7 @@ export function SchemiResult({
           disabled={busy}
           onClick={handleDownloadPdf}
         >
-          {busy ? "Genero il PDF…" : "Scarica PDF"}
-        </button>
-        <button type="button" className="schemi-btn-secondary" onClick={openPrint}>
-          Stampa
+          {busy ? "Download…" : "Scarica PDF"}
         </button>
         <button type="button" className="schemi-btn-secondary" onClick={onEdit}>
           Modifica impostazioni
@@ -147,9 +138,7 @@ export function SchemiResult({
       </div>
 
       <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-relaxed text-[#A6C4BA]">
-        Formulario compatto (max 2 pagine). Download diretto{" "}
-        <strong className="text-[#6EE7B7]">.pdf</strong> — stesso layout
-        dell&apos;anteprima.
+        PDF generato direttamente da OpenAI (max 2 pagine), stile ClaudioTutoring.
       </p>
 
       {actionError && (

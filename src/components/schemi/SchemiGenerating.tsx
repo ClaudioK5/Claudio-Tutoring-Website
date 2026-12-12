@@ -1,17 +1,17 @@
 type Props = { status: string };
 
 const STEPS = [
-  "Analisi del materiale",
-  "Estrazione delle formule",
-  "Compatto a max 2 pagine",
-  "Preparazione del PDF",
+  "Upload materiale",
+  "Analisi OpenAI + Code Interpreter",
+  "Generazione PDF",
+  "Verifica 1–2 pagine",
 ];
 
 function activeStepIndex(status: string): number {
   const s = status.toLowerCase();
-  if (s.includes("pdf") || s.includes("preparazione")) return 3;
-  if (s.includes("compatto") || s.includes("2 pag") || s.includes("impagin")) return 2;
-  if (s.includes("estrazione") || s.includes("formule") || s.includes("ricompatt")) return 1;
+  if (s.includes("verific")) return 3;
+  if (s.includes("gener") || s.includes("pdf") || s.includes("scarico")) return 2;
+  if (s.includes("modello") || s.includes("analizza") || s.includes("openai")) return 1;
   return 0;
 }
 
@@ -22,7 +22,7 @@ export function SchemiGenerating({ status }: Props) {
     <div className="schemi-enter mx-auto max-w-lg py-16 text-center">
       <div className="schemi-spinner mx-auto" aria-hidden />
       <h2 className="mt-8 font-display text-3xl !text-[#F1F5F3]">
-        Stiamo preparando il formulario
+        Generazione formulario
       </h2>
       <p className="mt-3 text-sm text-[#A6C4BA]">{status}</p>
 
@@ -48,8 +48,8 @@ export function SchemiGenerating({ status }: Props) {
         ))}
       </ul>
       <p className="mt-8 text-xs leading-relaxed text-[#A6C4BA]">
-        Formulario d&apos;esame: preferibilmente 1 pagina, massimo 2. Di solito
-        bastano pochi secondi.
+        Il PDF viene creato direttamente da OpenAI (Code Interpreter), senza
+        riprocessare le formule sul nostro server.
       </p>
     </div>
   );
