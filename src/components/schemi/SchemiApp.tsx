@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   analyzeSchemiMaterial,
   requestSchemaGeneration,
+  stageSchemiMaterial,
 } from "@/lib/schemi/client";
 import type { SchemaConfig, SchemaDocument } from "@/lib/schemi/types";
 import { SchemiConfig } from "./SchemiConfig";
@@ -21,7 +22,7 @@ const defaultConfig: SchemaConfig = {
   docType: "formulario",
   depth: "equilibrato",
   pageFormat: "a4-portrait",
-  includeDiagrams: true,
+  includeDiagrams: false,
   includeExamples: false,
 };
 
@@ -32,13 +33,12 @@ export function SchemiApp() {
   const [config, setConfig] = useState<SchemaConfig>(defaultConfig);
   const [status, setStatus] = useState("Preparazione…");
   const [error, setError] = useState<string | null>(null);
-  const [analyzing, setAnalyzing] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const [document, setDocument] = useState<SchemaDocument | null>(null);
   const [documentId, setDocumentId] = useState<string | null>(null);
   const [html, setHtml] = useState<string>("");
   const [pageCount, setPageCount] = useState(1);
-  const [pdfAvailable, setPdfAvailable] = useState(false);
 
   const canGenerate = useMemo(() => {
     return (
@@ -55,14 +55,33 @@ export function SchemiApp() {
       setStep("config");
       return;
     }
-    setAnalyzing(true);
-    setStatus("Carico e analizzo il materiale…");
+    setBusy(true);
+    setStatus("Carico il materiale…");
     try {
-      const result = await analyzeSchemiMaterial({
+      // Fast: upload only — no AI analyze round-trip.
+      const result = await stageSchemiMaterial({
         files,
         onStatus: setStatus,
       });
       setStaged(result.r2Keys);
+      setStep("config");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload non riuscito.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function detectTopics() {
+    setError(null);
+    setBusy(true);
+    try {
+      const result = await analyzeSchemiMaterial({
+        files: staged.length > 0 ? undefined : files,
+        r2Keys: staged.length > 0 ? staged : undefined,
+        onStatus: setStatus,
+      });
+      if (result.r2Keys.length) setStaged(result.r2Keys);
       setConfig((c) => ({
         ...c,
         subject: result.subject || c.subject,
@@ -71,11 +90,10 @@ export function SchemiApp() {
             ? Array.from(new Set([...result.topics, ...c.topics]))
             : c.topics,
       }));
-      setStep("config");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Analisi non riuscita.");
+      setError(err instanceof Error ? err.message : "Rilevamento non riuscito.");
     } finally {
-      setAnalyzing(false);
+      setBusy(false);
     }
   }
 
@@ -83,7 +101,7 @@ export function SchemiApp() {
     setConfig(nextConfig);
     setError(null);
     setStep("generating");
-    setStatus("Analisi del materiale…");
+    setStatus("Genero il contenuto del documento…");
     try {
       const result = await requestSchemaGeneration({
         files: staged.length > 0 ? undefined : files,
@@ -95,7 +113,6 @@ export function SchemiApp() {
       setDocumentId(result.documentId);
       setHtml(result.html);
       setPageCount(result.pageCount);
-      setPdfAvailable(result.pdfAvailable);
       setStep("result");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Generazione non riuscita.");
@@ -110,7 +127,7 @@ export function SchemiApp() {
           files={files}
           onFilesChange={setFiles}
           onContinue={continueFromLanding}
-          continuing={analyzing}
+          continuing={busy}
           status={status}
           error={error}
         />
@@ -125,11 +142,14 @@ export function SchemiApp() {
               : files.map((f) => f.name)
           }
           canGenerate={canGenerate}
+          canDetectTopics={files.length > 0 || staged.length > 0}
+          detecting={busy}
           error={error}
           onBack={() => {
             setError(null);
             setStep("landing");
           }}
+          onDetectTopics={detectTopics}
           onGenerate={generate}
         />
       )}
@@ -142,7 +162,6 @@ export function SchemiApp() {
           documentId={documentId}
           html={html}
           pageCount={pageCount}
-          pdfAvailable={pdfAvailable}
           onEdit={() => setStep("config")}
           onNew={() => {
             setFiles([]);

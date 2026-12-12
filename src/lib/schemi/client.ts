@@ -99,12 +99,28 @@ async function stageFiles(
   }
 }
 
-export async function analyzeSchemiMaterial(input: {
+/** Fast path: upload only (no AI). Used before config. */
+export async function stageSchemiMaterial(input: {
   files: File[];
+  onStatus?: (message: string) => void;
+}): Promise<{ r2Keys: StagedFile[] }> {
+  const onStatus = input.onStatus ?? (() => undefined);
+  const r2Keys = await stageFiles(input.files, onStatus);
+  return { r2Keys };
+}
+
+/** Optional topic detection — only when user asks. */
+export async function analyzeSchemiMaterial(input: {
+  files?: File[];
+  r2Keys?: StagedFile[];
   onStatus?: (message: string) => void;
 }): Promise<{ subject: string; topics: string[]; r2Keys: StagedFile[] }> {
   const onStatus = input.onStatus ?? (() => undefined);
-  const r2Keys = await stageFiles(input.files, onStatus);
+  let r2Keys = input.r2Keys;
+  if (!r2Keys?.length) {
+    if (!input.files?.length) throw new Error("Nessun file da analizzare.");
+    r2Keys = await stageFiles(input.files, onStatus);
+  }
   onStatus("Rilevo materia e argomenti…");
 
   const res = await fetch("/api/schemi/analyze", {
@@ -148,18 +164,17 @@ export async function requestSchemaGeneration(input: {
     throw new Error("Carica del materiale oppure indica materia e argomenti.");
   }
 
-  onStatus("Analisi del materiale…");
+  onStatus("Genero il contenuto del documento…");
   const statuses = [
     "Organizzazione degli argomenti…",
     "Elaborazione delle formule…",
     "Impaginazione del documento…",
-    "Preparazione del PDF…",
   ];
   let i = 0;
   const timer = setInterval(() => {
     onStatus(statuses[i % statuses.length]!);
     i += 1;
-  }, 2800);
+  }, 2200);
 
   try {
     const res = await fetch("/api/schemi/generate", {

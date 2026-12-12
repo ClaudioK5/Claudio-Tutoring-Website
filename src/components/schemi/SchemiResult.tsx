@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { downloadSchemaPdfFromHtml } from "@/lib/schemi/download-pdf";
 import type { SchemaDepth, SchemaDocument } from "@/lib/schemi/types";
 import { DEPTH_LABELS, DOC_TYPE_LABELS } from "@/lib/schemi/types";
 
@@ -10,7 +11,6 @@ type Props = {
   documentId: string;
   html: string;
   pageCount: number;
-  pdfAvailable: boolean;
   onEdit: () => void;
   onNew: () => void;
   onRegenerate: (partial: { depth: SchemaDepth }) => void;
@@ -21,20 +21,43 @@ export function SchemiResult({
   documentId,
   html,
   pageCount,
-  pdfAvailable,
   onEdit,
   onNew,
   onRegenerate,
 }: Props) {
   const srcDoc = useMemo(() => html, [html]);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
   const date = new Intl.DateTimeFormat("it-IT", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   }).format(new Date(document.generatedAt));
 
+  async function handleDownload() {
+    setDownloadError(null);
+    setDownloading(true);
+    try {
+      await downloadSchemaPdfFromHtml({
+        html,
+        fileName: document.title,
+      });
+    } catch (err) {
+      console.error("[schemi/download]", err);
+      setDownloadError(
+        "Download non riuscito. Prova Stampa → Salva come PDF, oppure riprova.",
+      );
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   function openPrint() {
-    const w = window.open(`/api/schemi/documents/${documentId}?format=html`, "_blank");
+    const w = window.open(
+      `/api/schemi/documents/${documentId}?format=html`,
+      "_blank",
+    );
     if (!w) return;
     const timer = window.setInterval(() => {
       try {
@@ -44,7 +67,7 @@ export function SchemiResult({
           w.print();
         }
       } catch {
-        /* cross-wait */
+        /* wait */
       }
     }, 400);
   }
@@ -80,12 +103,14 @@ export function SchemiResult({
       </div>
 
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <a
-          className="schemi-btn-primary no-underline"
-          href={`/api/schemi/documents/${documentId}?format=pdf`}
+        <button
+          type="button"
+          className="schemi-btn-primary"
+          disabled={downloading}
+          onClick={handleDownload}
         >
-          {pdfAvailable ? "Scarica PDF" : "Scarica PDF (se disponibile)"}
-        </a>
+          {downloading ? "Preparo il PDF…" : "Scarica PDF"}
+        </button>
         <button type="button" className="schemi-btn-secondary" onClick={openPrint}>
           Stampa
         </button>
@@ -105,21 +130,28 @@ export function SchemiResult({
         </button>
       </div>
 
+      {downloadError && (
+        <p className="mx-auto mt-4 max-w-lg text-center text-sm text-rose-200">
+          {downloadError}
+        </p>
+      )}
+
       <p className="mt-5 text-center text-xs text-[#A6C4BA]">
         Salvato nella tua Area Studente.{" "}
-        <Link href="/area-studente" className="font-semibold text-[#6EE7B7] no-underline">
+        <Link
+          href="/area-studente"
+          className="font-semibold text-[#6EE7B7] no-underline"
+        >
           Apri Area Studente
         </Link>
-        {!pdfAvailable && (
-          <>
-            {" "}
-            · Se il PDF non è pronto, usa Stampa → «Salva come PDF».
-          </>
-        )}
       </p>
 
       <div className="mt-8 flex justify-center">
-        <button type="button" className="text-sm text-[#A6C4BA] hover:text-[#6EE7B7]" onClick={onNew}>
+        <button
+          type="button"
+          className="text-sm text-[#A6C4BA] hover:text-[#6EE7B7]"
+          onClick={onNew}
+        >
           Crea un altro documento
         </button>
       </div>

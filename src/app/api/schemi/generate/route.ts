@@ -23,7 +23,6 @@ import {
   SCHEMI_MAX_FILES,
   SCHEMI_R2_PREFIX,
 } from "@/lib/schemi/limits";
-import { htmlToPdfBuffer } from "@/lib/schemi/pdf";
 import { countSchemaDocuments, saveSchemaDocument } from "@/lib/schemi/store";
 import type { SchemaConfig, SchemaDepth, SchemaDocType, SchemaPageFormat } from "@/lib/schemi/types";
 
@@ -124,11 +123,20 @@ export async function POST(request: Request) {
       return jsonError(`Massimo ${SCHEMI_MAX_FILES} file.`, 400);
     }
 
-    const fileIds: string[] = [];
     const fileNames: string[] = [];
+    let fileIds: string[] = [];
 
     if (r2Items.length > 0) {
       if (!isR2Configured()) return jsonError("R2 non configurato.", 503);
+
+      // Validate keys first, then upload to DeepSeek in parallel.
+      const prepared: {
+        key: string;
+        fileName: string;
+        type: string;
+        buffer: Buffer;
+      }[] = [];
+
       for (const item of r2Items) {
         const key = String(item.key ?? "");
         const fileName = String(item.fileName ?? "materiale");
@@ -138,15 +146,23 @@ export async function POST(request: Request) {
         tempKeys.push(key);
         const { buffer, contentType } = await getR2ObjectBuffer(key);
         const type = item.contentType || contentType || "application/octet-stream";
-        const { purpose } = classifyUpload({
-          name: fileName,
-          type,
-          size: buffer.byteLength,
-        });
-        const blob = new Blob([new Uint8Array(buffer)], { type });
-        fileIds.push(await uploadToDeepSeek(blob, fileName, purpose));
+        prepared.push({ key, fileName, type, buffer });
         fileNames.push(fileName);
       }
+
+      fileIds = await Promise.all(
+        prepared.map(async (item) => {
+          const { purpose } = classifyUpload({
+            name: item.fileName,
+            type: item.type,
+            size: item.buffer.byteLength,
+          });
+          const blob = new Blob([new Uint8Array(item.buffer)], {
+            type: item.type,
+          });
+          return uploadToDeepSeek(blob, item.fileName, purpose);
+        }),
+      );
     }
 
     const document = await generateSchemaDocument({
@@ -158,10 +174,8 @@ export async function POST(request: Request) {
     const html = renderSchemaDocumentHtml(document);
     const pageCount = estimatePageCount(document);
 
+    // Persist HTML + JSON quickly. PDF is generated on the client for reliability.
     let htmlKey: string | null = null;
-    let pdfKey: string | null = null;
-    let pdfAvailable = false;
-
     if (isR2Configured()) {
       htmlKey = `${SCHEMI_DOCS_PREFIX}${platformUser.id}/${crypto.randomUUID()}.html`;
       await putR2Object({
@@ -169,24 +183,13 @@ export async function POST(request: Request) {
         body: Buffer.from(html, "utf8"),
         contentType: "text/html; charset=utf-8",
       });
-
-      const pdfBuffer = await htmlToPdfBuffer(html);
-      if (pdfBuffer) {
-        pdfKey = `${SCHEMI_DOCS_PREFIX}${platformUser.id}/${crypto.randomUUID()}.pdf`;
-        await putR2Object({
-          key: pdfKey,
-          body: pdfBuffer,
-          contentType: "application/pdf",
-        });
-        pdfAvailable = true;
-      }
     }
 
     const documentId = await saveSchemaDocument({
       userId: platformUser.id,
       document,
       htmlKey,
-      pdfKey,
+      pdfKey: null,
       pageCount,
     });
 
@@ -199,7 +202,7 @@ export async function POST(request: Request) {
       document,
       html,
       pageCount,
-      pdfAvailable,
+      pdfAvailable: true,
       accessLevel: platformUser.accessLevel,
     });
   } catch (err) {

@@ -12,8 +12,11 @@ type Props = {
   config: SchemaConfig;
   fileNames: string[];
   canGenerate: boolean;
+  canDetectTopics: boolean;
+  detecting: boolean;
   error: string | null;
   onBack: () => void;
+  onDetectTopics: () => void;
   onGenerate: (config: SchemaConfig) => void;
 };
 
@@ -54,8 +57,11 @@ export function SchemiConfig({
   config,
   fileNames,
   canGenerate,
+  canDetectTopics,
+  detecting,
   error,
   onBack,
+  onDetectTopics,
   onGenerate,
 }: Props) {
   const [draft, setDraft] = useState<SchemaConfig>(config);
@@ -112,9 +118,21 @@ export function SchemiConfig({
       </label>
 
       <div className="mt-6">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6EE7B7]">
-          Argomenti da includere
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6EE7B7]">
+            Argomenti da includere
+          </p>
+          {canDetectTopics && (
+            <button
+              type="button"
+              className="text-xs font-semibold text-[#6EE7B7] hover:underline disabled:opacity-50"
+              disabled={detecting}
+              onClick={onDetectTopics}
+            >
+              {detecting ? "Rilevamento…" : "Rileva dal materiale"}
+            </button>
+          )}
+        </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {draft.topics.map((topic) => (
             <button

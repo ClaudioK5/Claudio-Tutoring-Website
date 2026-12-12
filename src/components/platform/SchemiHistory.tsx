@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { downloadSchemaPdfFromHtml } from "@/lib/schemi/download-pdf";
 import {
   DOC_TYPE_LABELS,
   type SchemaDocType,
@@ -71,6 +72,21 @@ export function SchemiHistory({ initial }: { initial: SchemaDocumentRow[] }) {
     }
   }
 
+  async function downloadPdf(doc: SchemaDocumentRow) {
+    setBusyId(doc.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/schemi/documents/${doc.id}?format=html`);
+      if (!res.ok) throw new Error("Impossibile caricare il documento.");
+      const html = await res.text();
+      await downloadSchemaPdfFromHtml({ html, fileName: doc.title });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Download non riuscito.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <section className="container-page py-8 sm:py-10">
       <div className="as-panel as-enter overflow-hidden">
@@ -127,12 +143,14 @@ export function SchemiHistory({ initial }: { initial: SchemaDocumentRow[] }) {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <a
-                    href={`/api/schemi/documents/${doc.id}?format=pdf`}
-                    className="rounded-full border border-white/12 px-3 py-1.5 text-xs font-semibold text-[#c7d6ff] no-underline hover:border-white/25 hover:text-white"
+                  <button
+                    type="button"
+                    disabled={busyId === doc.id}
+                    onClick={() => downloadPdf(doc)}
+                    className="rounded-full border border-white/12 px-3 py-1.5 text-xs font-semibold text-[#c7d6ff] hover:border-white/25 hover:text-white disabled:opacity-50"
                   >
                     PDF
-                  </a>
+                  </button>
                   <a
                     href={`/api/schemi/documents/${doc.id}?format=html`}
                     target="_blank"

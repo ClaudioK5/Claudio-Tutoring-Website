@@ -84,53 +84,25 @@ function buildPrompt(config: SchemaConfig, fileNames: string[]): string {
     dettagliato: "Più teoria di supporto, senza diventare un libro.",
   };
 
-  return `Sei un tutor universitario italiano (ClaudioTutoring). Genera il contenuto strutturato di un documento didattico stampabile.
+  const sectionBudget =
+    config.depth === "compatto" ? "3-5 sezioni, blocchi essenziali" :
+    config.depth === "dettagliato" ? "5-8 sezioni, ancora compatte" :
+    "4-6 sezioni";
+
+  return `Genera un documento didattico universitario italiano (ClaudioTutoring) in JSON.
 
 ${materials}
-Materia: ${config.subject || "da rilevare dal materiale"}
+Materia: ${config.subject || "rileva dal materiale"}
 ${topics}
-Tipologia: ${config.docType} — ${typeGuide[config.docType]}
-Livello: ${config.depth} — ${depthGuide[config.depth]}
-Formato stampa: ${config.pageFormat}
-Includi esempi applicativi: ${config.includeExamples ? "sì, brevi" : "no"}
-Includi indicazioni per grafici/schemi: ${config.includeDiagrams ? "sì, descrivi schemi utili nei blocchi nota/esempio (niente immagini binarie)" : "no"}
+Tipo: ${config.docType} — ${typeGuide[config.docType]}
+Livello: ${config.depth} — ${depthGuide[config.depth]} (${sectionBudget})
+Esempi: ${config.includeExamples ? "pochi e brevi" : "no"}
+Schemi/grafici testuali: ${config.includeDiagrams ? "solo se utili, in note" : "no"}
 
-REGOLE:
-- Lingua: italiano
-- NON inventare formule. Se non sei sicuro, ometti o segnala in una nota.
-- Priorità al materiale caricato quando presente
-- Matematica SOLO in LaTeX nei campi dedicati (latex) o in $...$ / $$...$$ nel testo
-- Organizza in sezioni chiare per argomento
-- Evita ripetizioni e titoli inutilmente lunghi
-- Non rispondere come chatbot: solo JSON
+Regole: italiano; non inventare formule; priorità al materiale; LaTeX in "latex" o $...$/$$...$$; niente markdown fuori dal JSON; sii conciso.
 
-Rispondi SOLO con JSON valido:
-{
-  "title": "string",
-  "subject": "string",
-  "docType": "formulario|schema|riassunto|completo",
-  "depth": "compatto|equilibrato|dettagliato",
-  "topics": ["..."],
-  "pageEstimate": 2,
-  "sections": [
-    {
-      "id": "slug",
-      "title": "Titolo sezione",
-      "blocks": [
-        { "kind": "paragraph", "text": "..." },
-        { "kind": "formula", "latex": "E=mc^2", "caption": "opzionale" },
-        { "kind": "definition", "title": "...", "body": "..." },
-        { "kind": "theorem", "title": "...", "body": "..." },
-        { "kind": "note", "body": "..." },
-        { "kind": "example", "title": "...", "body": "..." },
-        { "kind": "list", "ordered": false, "items": ["..."] },
-        { "kind": "table", "headers": ["A","B"], "rows": [["1","2"]], "caption": "..." },
-        { "kind": "constants", "items": [{ "symbol": "k", "meaning": "...", "unit": "..." }] },
-        { "kind": "heading", "level": 3, "text": "Sottosezione" }
-      ]
-    }
-  ]
-}`;
+JSON:
+{"title":"","subject":"","docType":"${config.docType}","depth":"${config.depth}","topics":[],"pageEstimate":2,"sections":[{"id":"","title":"","blocks":[{"kind":"formula","latex":""},{"kind":"definition","title":"","body":""},{"kind":"theorem","title":"","body":""},{"kind":"paragraph","text":""},{"kind":"note","body":""},{"kind":"list","items":[]},{"kind":"table","headers":[],"rows":[]},{"kind":"constants","items":[{"symbol":"","meaning":"","unit":""}]}]}]}`;
 }
 
 export async function generateSchemaDocument(input: {
@@ -156,12 +128,13 @@ export async function generateSchemaDocument(input: {
     },
     body: JSON.stringify({
       model: MODEL,
-      temperature: 0.35,
+      temperature: 0.25,
+      max_tokens: 4500,
       messages: [
         {
           role: "system",
           content:
-            "Sei un generatore di schemi e formulari universitari. Rispondi solo con JSON valido, senza markdown.",
+            "Generatore di schemi/formulari universitari. Rispondi SOLO con JSON valido, compatto, senza markdown.",
         },
         {
           role: "user",
