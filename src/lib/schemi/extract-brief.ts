@@ -34,7 +34,7 @@ const DEPTH_BUDGET: Record<
 
 export type FormulaBriefItem = {
   title: string;
-  /** Prefer Unicode math or plain latex without needing double-escape drama */
+  /** Prefer simple LaTeX (\\frac, \\vec, \\int…); Unicode accepted as fallback */
   formula: string;
   conditions?: string;
 };
@@ -124,7 +124,10 @@ MINIMI HARD (non negoziabili):
 
 ESCLUDI: dimostrazioni, esempi lunghi, teoria discorsiva, duplicati, prerequisiti banali.
 
-Per ogni formula: titolo descrittivo breve + formula (Unicode preferito: ∇ ∂ ∫ ∑ π ε₀ μ₀ × · ∨, oppure LaTeX semplice) + conditions solo se necessarie.
+Per ogni formula: titolo descrittivo breve + formula in LaTeX semplice preferito
+(es. F=\\frac{1}{4\\pi\\varepsilon_0}\\frac{q_1 q_2}{r^2}, \\vec{E}, \\oint, \\sum, \\partial, \\nabla)
+oppure Unicode se necessario. Preferisci \\frac a barre /. Mantieni conditions essenziali.
+Priorità: formule utili agli esercizi + casi particolari fondamentali (tutte le materie).
 
 Restituisci SOLO JSON:
 {
@@ -136,7 +139,7 @@ Restituisci SOLO JSON:
     {
       "title": "…",
       "formulas": [
-        { "title": "…", "formula": "…", "conditions": "…" }
+        { "title": "…", "formula": "F=\\frac{1}{4\\pi\\varepsilon_0}\\frac{q_1q_2}{r^2}", "conditions": "…" }
       ],
       "definitions": [{ "title": "…", "body": "…" }],
       "notes": ["…"],
@@ -402,7 +405,7 @@ export async function extractFormulaBriefWithDeepSeek(input: {
   }
 
   const system =
-    "Estrattore di formulari d'esame. JSON denso e completo (tutte le formule necessarie). Niente markdown. Non fermarti al primo capitolo.";
+    "Estrattore di formulari d'esame. JSON denso e completo (tutte le formule necessarie agli esercizi). Preferisci LaTeX semplice nelle formule (\\frac, \\vec, \\int). Niente markdown. Non fermarti al primo capitolo.";
 
   async function runOnce(expand: boolean): Promise<FormulaBrief> {
     const raw = await deepSeekChatJson({

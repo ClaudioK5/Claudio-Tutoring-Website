@@ -14,26 +14,33 @@ The model should COPY this file, fill CONTENT, keep styling.
 Prefer 1 page; never exceed 2 pages.
 
 Libraries typically available: reportlab, matplotlib, numpy, pillow.
-Do NOT assume a full LaTeX TeX Live install. Use ReportLab Paragraphs
-with Unicode math symbols (∇, ∂, ∫, ∑, π, ε, …) and carefully formatted text.
+Do NOT assume a full LaTeX TeX Live install.
+
+MATH RENDERING (required):
+- Prefer matplotlib mathtext → PNG via render_math() / formula_box().
+- Use stacked \\frac, proper \\int \\sum \\sqrt, sub/superscripts, vectors.
+- Do NOT put raw linear "a/b" plain text in formula boxes when mathtext works.
 """
 
 from __future__ import annotations
 
+import re
 from io import BytesIO
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
-    BaseDocTemplate,
-    Frame,
+    Flowable,
+    Image,
     KeepTogether,
-    NextPageTemplate,
-    PageTemplate,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -54,6 +61,9 @@ DEF_BORDER = colors.HexColor("#B7CFE8")
 NOTE_BG = colors.HexColor("#FFF6E4")
 NOTE_BORDER = colors.HexColor("#E8D3A2")
 GOLD = colors.HexColor("#A8843A")
+
+# Column content width inside formula cards (2-col layout)
+COL_WIDTH_MM = 88.0
 
 
 def build_styles():
@@ -146,12 +156,207 @@ def build_styles():
     return styles
 
 
-def formula_box(styles, title: str, math_html: str, condition: str | None = None):
-    """Compact green formula card."""
-    rows = [[Paragraph(title, styles["ftitle"])], [Paragraph(math_html, styles["formula"])]]
+def to_mathtext(expr: str) -> str:
+    """
+    Normalize brief formulas (LaTeX or Unicode) into matplotlib mathtext.
+    Returns content WITHOUT surrounding $...$ — caller wraps.
+    """
+    s = (expr or "").strip()
+    if not s:
+        return ""
+
+    # Strip $$ / $ / \( \) wrappers
+    s = re.sub(r"^\$\$([\s\S]*)\$\$$", r"\1", s.strip())
+    s = re.sub(r"^\$([\s\S]*)\$$", r"\1", s.strip())
+    s = re.sub(r"^\\\(([\s\S]*)\\\)$", r"\1", s.strip())
+    s = re.sub(r"^\\\[([\s\S]*)\\\]$", r"\1", s.strip())
+
+    # Common Unicode → TeX-ish for mathtext
+    repl = {
+        "∇": r"\nabla ",
+        "∂": r"\partial ",
+        "∫": r"\int ",
+        "∮": r"\oint ",
+        "∑": r"\sum ",
+        "∏": r"\prod ",
+        "√": r"\sqrt",
+        "∞": r"\infty ",
+        "π": r"\pi ",
+        "θ": r"\theta ",
+        "φ": r"\phi ",
+        "ϕ": r"\varphi ",
+        "ψ": r"\psi ",
+        "ω": r"\omega ",
+        "α": r"\alpha ",
+        "β": r"\beta ",
+        "γ": r"\gamma ",
+        "δ": r"\delta ",
+        "ε": r"\varepsilon ",
+        "μ": r"\mu ",
+        "ρ": r"\rho ",
+        "σ": r"\sigma ",
+        "τ": r"\tau ",
+        "λ": r"\lambda ",
+        "Δ": r"\Delta ",
+        "Σ": r"\Sigma ",
+        "Ω": r"\Omega ",
+        "·": r"\cdot ",
+        "×": r"\times ",
+        "≤": r"\leq ",
+        "≥": r"\geq ",
+        "≠": r"\neq ",
+        "≈": r"\approx ",
+        "→": r"\rightarrow ",
+        "⇒": r"\Rightarrow ",
+        "∈": r"\in ",
+        "±": r"\pm ",
+        "°": r"^\circ ",
+        "₀": r"_0",
+        "₁": r"_1",
+        "₂": r"_2",
+        "₃": r"_3",
+        "₄": r"_4",
+        "⁵": r"^5",
+        "²": r"^2",
+        "³": r"^3",
+        "⁴": r"^4",
+        "ε₀": r"\varepsilon_0 ",
+        "μ₀": r"\mu_0 ",
+    }
+    # Longer keys first
+    for k in sorted(repl.keys(), key=len, reverse=True):
+        s = s.replace(k, repl[k])
+
+    # \vec{E} style already ok; bare vector arrows E⃗
+    s = s.replace("⃗", r"\vec ")
+
+    # Parenthesized (num)/(den) → \frac when no \frac yet (safe heuristic only)
+    if r"\frac" not in s and "/" in s:
+        s = re.sub(
+            r"\(([^()]{1,48})\)\s*/\s*\(([^()]{1,48})\)",
+            r"\\frac{\1}{\2}",
+            s,
+        )
+
+    # Commands mathtext often lacks → soften
+    soft = {
+        r"\mathrm": r"\mathrm",
+        r"\mathbf": r"\mathbf",
+        r"\boldsymbol": r"\mathbf",
+        r"\leqslant": r"\leq",
+        r"\geqslant": r"\geq",
+        r"\varepsilon": r"\varepsilon",
+        r"\varphi": r"\varphi",
+        r"\overrightarrow": r"\vec",
+        r"\displaystyle": "",
+        r"\limits": "",
+        r"\left": "",
+        r"\right": "",
+        r"\,": r"\,",
+        r"\;": " ",
+        r"\!": "",
+    }
+    for a, b in soft.items():
+        s = s.replace(a, b)
+
+    # Collapse whitespace
+    s = re.sub(r"[ \t]+", " ", s).strip()
+    return s
+
+
+def render_math(
+    expr: str,
+    *,
+    fontsize: float = 11,
+    dpi: int = 200,
+    max_width_mm: float = COL_WIDTH_MM - 8,
+) -> Flowable:
+    """
+    Render formula with matplotlib mathtext (stacked fractions, integrals, …).
+    Falls back to a centered Paragraph if mathtext fails.
+    """
+    raw = (expr or "").strip()
+    mt = to_mathtext(raw)
+    if not mt:
+        return Paragraph("—", build_styles()["formula"])
+
+    # Already wrapped?
+    display = mt if mt.startswith("$") else f"${mt}$"
+
+    try:
+        fig = plt.figure(dpi=dpi)
+        fig.patch.set_alpha(0.0)
+        ax = fig.add_axes([0, 0, 1, 1])
+        ax.set_axis_off()
+        ax.text(
+            0.5,
+            0.5,
+            display,
+            fontsize=fontsize,
+            color="#101F19",
+            ha="center",
+            va="center",
+            transform=ax.transAxes,
+        )
+        buf = BytesIO()
+        fig.savefig(
+            buf,
+            format="png",
+            dpi=dpi,
+            transparent=True,
+            bbox_inches="tight",
+            pad_inches=0.04,
+        )
+        plt.close(fig)
+        buf.seek(0)
+
+        from PIL import Image as PILImage
+
+        im = PILImage.open(buf)
+        pw, ph = im.size
+        max_w = float(max_width_mm * mm)
+        scale = min(1.0, max_w / float(pw)) if pw else 1.0
+        draw_w = pw * scale
+        draw_h = ph * scale
+        max_h = float(18 * mm)
+        if draw_h > max_h:
+            s2 = max_h / draw_h
+            draw_w *= s2
+            draw_h *= s2
+
+        out = BytesIO()
+        im.save(out, format="PNG")
+        out.seek(0)
+        img = Image(out, width=draw_w, height=draw_h)
+        img.hAlign = "CENTER"
+        return img
+    except Exception:
+        try:
+            plt.close("all")
+        except Exception:
+            pass
+        safe = (
+            raw.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+        )
+        return Paragraph(safe, build_styles()["formula"])
+
+
+def formula_box(
+    styles,
+    title: str,
+    math_expr: str,
+    condition: str | None = None,
+    *,
+    fontsize: float = 11,
+):
+    """Compact green formula card with professional mathtext rendering."""
+    math_flow = render_math(math_expr, fontsize=fontsize)
+    rows = [[Paragraph(title, styles["ftitle"])], [math_flow]]
     if condition:
         rows.append([Paragraph(condition, styles["cond"])])
-    t = Table(rows, colWidths=[88 * mm])
+    t = Table(rows, colWidths=[COL_WIDTH_MM * mm])
     t.setStyle(
         TableStyle(
             [
@@ -162,16 +367,18 @@ def formula_box(styles, title: str, math_html: str, condition: str | None = None
                 ("TOPPADDING", (0, 0), (-1, -1), 3),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
                 ("LINEBEFORE", (0, 0), (0, -1), 2.2, GREEN),
+                ("ALIGN", (0, 1), (-1, 1), "CENTER"),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ]
         )
     )
-    return KeepTogether([t, Spacer(1, 2 * mm)])
+    return KeepTogether([t, Spacer(1, 1.6 * mm)])
 
 
 def def_box(styles, title: str, body_html: str):
     label = Paragraph(f"DEFINIZIONE · {title}", styles["label"])
     body = Paragraph(body_html, styles["body"])
-    t = Table([[label], [body]], colWidths=[88 * mm])
+    t = Table([[label], [body]], colWidths=[COL_WIDTH_MM * mm])
     t.setStyle(
         TableStyle(
             [
@@ -184,13 +391,16 @@ def def_box(styles, title: str, body_html: str):
             ]
         )
     )
-    return KeepTogether([t, Spacer(1, 2 * mm)])
+    return KeepTogether([t, Spacer(1, 1.6 * mm)])
 
 
 def note_box(styles, body_html: str):
-    label = Paragraph("NOTA", ParagraphStyle("nl", parent=styles["label"], textColor=colors.HexColor("#8A5A10")))
+    label = Paragraph(
+        "NOTA",
+        ParagraphStyle("nl", parent=styles["label"], textColor=colors.HexColor("#8A5A10")),
+    )
     body = Paragraph(body_html, styles["body"])
-    t = Table([[label], [body]], colWidths=[88 * mm])
+    t = Table([[label], [body]], colWidths=[COL_WIDTH_MM * mm])
     t.setStyle(
         TableStyle(
             [
@@ -203,7 +413,27 @@ def note_box(styles, body_html: str):
             ]
         )
     )
-    return KeepTogether([t, Spacer(1, 2 * mm)])
+    return KeepTogether([t, Spacer(1, 1.6 * mm)])
+
+
+def two_column_table(left_flowables, right_flowables, gap_mm: float = 4.0):
+    """Pack two columns of KeepTogether blocks — preferred layout."""
+    left = left_flowables if left_flowables else [Spacer(1, 1)]
+    right = right_flowables if right_flowables else [Spacer(1, 1)]
+    col_w = (A4[0] - 20 * mm - gap_mm * mm) / 2.0
+    t = Table([[left, right]], colWidths=[col_w, col_w])
+    t.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
+    return t
 
 
 def header_block(styles, title: str, subtitle: str):
@@ -228,7 +458,7 @@ def add_page_number(canvas, doc):
 
 def build_example_pdf(output_path: str = "/mnt/data/formulario_claudiotutoring.pdf") -> str:
     """
-    Minimal example showing the permanent layout.
+    Minimal example showing permanent layout + mathtext formulas.
     Replace CONTENT with extracted formulas from the student material.
     """
     styles = build_styles()
@@ -249,31 +479,39 @@ def build_example_pdf(output_path: str = "/mnt/data/formulario_claudiotutoring.p
             "ClaudioTutoring · Equilibrato · Max 2 pag. A4",
         )
     )
-    story.append(Paragraph("1. Sezione esempio", styles["section"]))
-    story.append(
+
+    left = [
+        Paragraph("1. Elettrostatica", styles["section"]),
+        formula_box(
+            styles,
+            "Legge di Coulomb",
+            r"F = \frac{1}{4\pi\varepsilon_0}\frac{q_1 q_2}{r^2}",
+            "cariche puntiformi",
+        ),
+        formula_box(
+            styles,
+            "Campo elettrico",
+            r"\vec{E} = \frac{1}{4\pi\varepsilon_0}\frac{q}{r^2}\hat{r}",
+        ),
+    ]
+    right = [
+        Paragraph("2. Identità", styles["section"]),
         formula_box(
             styles,
             "Identità di Eulero",
-            "e<sup>iπ</sup> + 1 = 0",
-            "forma esponenziale complessa",
-        )
-    )
-    story.append(
-        def_box(
+            r"e^{i\pi}+1=0",
+        ),
+        formula_box(
             styles,
-            "Serie di Fourier",
-            "Sviluppo di una funzione periodica in polinomio trigonometrico infinito.",
-        )
-    )
-    story.append(note_box(styles, "Usa entrambe le colonne; niente copertina; max 2 pagine."))
-
-    # Two-column-ish denser packing: use a 2-col table of KeepTogether blocks in real runs.
-    # For production output the model should pack left/right columns explicitly with a Table([[left],[right]])
-    # or Frame-based BaseDocTemplate. Keep total pages ≤ 2.
+            "Teorema di Gauss",
+            r"\oint_S \vec{E}\cdot d\vec{A} = \frac{Q_{\mathrm{enc}}}{\varepsilon_0}",
+        ),
+        note_box(styles, "Usa render_math / formula_box per tutte le formule."),
+    ]
+    story.append(two_column_table(left, right))
 
     doc.build(story, onFirstPage=add_page_number, onLaterPages=add_page_number)
 
-    # Validate page count with pypdf / PyPDF2 if available
     try:
         from pypdf import PdfReader  # type: ignore
 
@@ -287,5 +525,5 @@ def build_example_pdf(output_path: str = "/mnt/data/formulario_claudiotutoring.p
 
 
 if __name__ == "__main__":
-    path = build_example_pdf()
+    path = build_example_pdf(str(Path("formulario_example.pdf").resolve()))
     print("Wrote", path)
