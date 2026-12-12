@@ -1,18 +1,28 @@
 type Props = { status: string };
 
 const STEPS = [
-  "Analisi del materiale",
-  "Organizzazione degli argomenti",
-  "Elaborazione delle formule",
-  "Impaginazione del documento",
-  "Preparazione del PDF",
+  "Analisi del documento",
+  "Identificazione degli argomenti",
+  "Estrazione delle formule",
+  "Revisione del formulario",
+  "Impaginazione",
+  "Generazione del PDF",
 ];
 
+function activeStepIndex(status: string): number {
+  const s = status.toLowerCase();
+  if (s.includes("pdf") || s.includes("preparazione del pdf")) return 5;
+  if (s.includes("impagin")) return 4;
+  if (s.includes("revision") || s.includes("integraz")) return 3;
+  if (s.includes("estrazione") || s.includes("formule") || s.includes("capitolo") || s.includes("/"))
+    return 2;
+  if (s.includes("argoment") || s.includes("identific")) return 1;
+  if (s.includes("analis") || s.includes("carico") || s.includes("upload")) return 0;
+  return 2;
+}
+
 export function SchemiGenerating({ status }: Props) {
-  const activeIndex = Math.max(
-    0,
-    STEPS.findIndex((s) => status.toLowerCase().includes(s.split(" ")[0]!.toLowerCase())),
-  );
+  const activeIndex = activeStepIndex(status);
 
   return (
     <div className="schemi-enter mx-auto max-w-lg py-16 text-center">
@@ -37,14 +47,15 @@ export function SchemiGenerating({ status }: Props) {
                   : "border border-[#28483D] text-[#A6C4BA]"
               }`}
             >
-              {i + 1}
+              {i < activeIndex ? "✓" : i + 1}
             </span>
             {step}
           </li>
         ))}
       </ul>
-      <p className="mt-8 text-xs text-[#A6C4BA]">
-        Nessuna percentuale fittizia: aspettiamo la generazione reale.
+      <p className="mt-8 text-xs leading-relaxed text-[#A6C4BA]">
+        Per dispense molto lunghe l&apos;estrazione procede capitolo per capitolo.
+        Nessuna percentuale inventata: lo stato riflette la fase reale.
       </p>
     </div>
   );

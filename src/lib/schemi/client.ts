@@ -164,52 +164,79 @@ export async function requestSchemaGeneration(input: {
     throw new Error("Carica del materiale oppure indica materia e argomenti.");
   }
 
-  onStatus("Genero il contenuto del documento…");
-  const statuses = [
-    "Organizzazione degli argomenti…",
-    "Elaborazione delle formule…",
-    "Impaginazione del documento…",
-  ];
-  let i = 0;
-  const timer = setInterval(() => {
-    onStatus(statuses[i % statuses.length]!);
-    i += 1;
-  }, 2200);
+  onStatus("Analisi del documento…");
 
-  try {
-    const res = await fetch("/api/schemi/generate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        config: input.config,
-        r2Keys: r2Keys ?? [],
-      }),
-    });
-    const data = (await res.json().catch(() => ({}))) as {
-      document?: SchemaDocument;
-      documentId?: string;
-      html?: string;
-      pageCount?: number;
-      pdfAvailable?: boolean;
-      error?: string;
-    };
-    if (!res.ok || !data.document || !data.documentId || !data.html) {
-      const raw = data.error || "Generazione non riuscita.";
-      if (/JSON|Unexpected|Expected ','|position \d+/i.test(raw)) {
-        throw new Error(
-          "La generazione del contenuto è risultata incompleta. Riprova: di solito al secondo tentativo funziona.",
-        );
-      }
-      throw new Error(raw);
-    }
-    return {
-      document: data.document,
-      documentId: data.documentId,
-      html: data.html,
-      pageCount: data.pageCount ?? 1,
-      pdfAvailable: Boolean(data.pdfAvailable),
-    };
-  } finally {
-    clearInterval(timer);
+  const res = await fetch("/api/schemi/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      config: input.config,
+      r2Keys: r2Keys ?? [],
+    }),
+  });
+
+  if (!res.ok || !res.body) {
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error || "Generazione non riuscita.");
   }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result: {
+    document: SchemaDocument;
+    documentId: string;
+    html: string;
+    pageCount: number;
+    pdfAvailable: boolean;
+  } | null = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      let event: {
+        type?: string;
+        message?: string;
+        error?: string;
+        document?: SchemaDocument;
+        documentId?: string;
+        html?: string;
+        pageCount?: number;
+        pdfAvailable?: boolean;
+      };
+      try {
+        event = JSON.parse(trimmed) as typeof event;
+      } catch {
+        continue;
+      }
+      if (event.type === "progress" && event.message) {
+        onStatus(event.message);
+      } else if (event.type === "error") {
+        throw new Error(event.error || "Generazione non riuscita.");
+      } else if (event.type === "done") {
+        if (!event.document || !event.documentId || !event.html) {
+          throw new Error("Risposta di generazione incompleta.");
+        }
+        result = {
+          document: event.document,
+          documentId: event.documentId,
+          html: event.html,
+          pageCount: event.pageCount ?? 1,
+          pdfAvailable: Boolean(event.pdfAvailable),
+        };
+      }
+    }
+  }
+
+  if (!result) {
+    throw new Error("Generazione interrotta senza risultato. Riprova.");
+  }
+  onStatus("Preparazione del PDF…");
+  return result;
 }

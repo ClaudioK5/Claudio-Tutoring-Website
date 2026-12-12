@@ -1,3 +1,4 @@
+import { repairLatex, repairMixedMathText, sanitizeLatex } from "./latex";
 import type {
   SchemaBlock,
   SchemaDepth,
@@ -33,14 +34,10 @@ function stripBomAndFences(raw: string): string {
 function repairJsonText(input: string): string {
   let s = input.trim();
 
-  // Drop truncated trailing string fragment after last complete structure hint
   s = s.replace(/,\s*"[^"]*$/g, "");
   s = s.replace(/,\s*$/g, "");
-
-  // Remove trailing commas before } or ]
   s = s.replace(/,\s*([}\]])/g, "$1");
 
-  // Balance braces/brackets if response was cut off
   const stack: string[] = [];
   let inString = false;
   let escaped = false;
@@ -70,8 +67,6 @@ function repairJsonText(input: string): string {
   if (inString) s += '"';
   s = s.replace(/,\s*$/g, "");
   while (stack.length) s += stack.pop();
-
-  // One more trailing-comma pass after closing
   s = s.replace(/,\s*([}\]])/g, "$1");
   return s;
 }
@@ -81,15 +76,87 @@ function tryParseJson(text: string): unknown {
 }
 
 /**
+ * Pre-protect LaTeX-like backslash sequences inside JSON strings so that
+ * under-escaped model output (e.g. "\nabla") does not get eaten by JSON.parse.
+ * Only rewrites INVALID JSON escapes; leaves valid ones alone.
+ */
+export function protectLatexInJsonText(raw: string): string {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]!;
+    if (!inString) {
+      out += ch;
+      if (ch === '"') inString = true;
+      continue;
+    }
+    if (escaped) {
+      out += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      const next = raw[i + 1];
+      // Valid JSON escapes
+      if (
+        next === '"' ||
+        next === "\\" ||
+        next === "/" ||
+        next === "b" ||
+        next === "f" ||
+        next === "n" ||
+        next === "r" ||
+        next === "t" ||
+        next === "u"
+      ) {
+        // Ambiguous: \n could be newline OR start of \nabla, \neq, \nu
+        // Look ahead for LaTeX command tails after n/t/r/b/f
+        if (next === "n" || next === "t" || next === "r" || next === "b" || next === "f") {
+          const rest = raw.slice(i + 1, i + 12);
+          const latexTail =
+            /^(nabla|neq|nu(?![a-zA-Z])|times|theta|tau(?![a-zA-Z])|frac|rho(?![a-zA-Z])|beta|partial|infty|int|oint|cdot|cos|sin|tan|ln|log|lim|left|right|mathbf|mathrm|mathrm|text)/.test(
+              rest,
+            );
+          if (latexTail) {
+            out += "\\\\";
+            escaped = false;
+            continue;
+          }
+        }
+        out += ch;
+        escaped = true;
+        continue;
+      }
+      // Invalid escape like \p \a \c → double it for LaTeX
+      out += "\\\\";
+      continue;
+    }
+    if (ch === '"') {
+      inString = false;
+      out += ch;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+/**
  * Estrae e ripara JSON dalla risposta modello.
- * Gestisce markdown fences, virgole finali e risposte troncate.
+ * Gestisce markdown fences, virgole finali, escaping LaTeX e risposte troncate.
  */
 export function extractJsonObject(raw: string): unknown {
   const body = stripBomAndFences(raw);
-  const candidates = [body, repairJsonText(body)];
+  const protectedBody = protectLatexInJsonText(body);
+  const candidates = [
+    protectedBody,
+    repairJsonText(protectedBody),
+    body,
+    repairJsonText(body),
+  ];
 
-  // Also try cutting at last complete-looking closing brace after repair
-  const repaired = repairJsonText(body);
+  const repaired = repairJsonText(protectedBody);
   const lastBrace = repaired.lastIndexOf("}");
   if (lastBrace > 0) {
     candidates.push(repairJsonText(repaired.slice(0, lastBrace + 1)));
@@ -122,8 +189,8 @@ function normalizeDocType(raw: unknown): SchemaDocType {
 
 function normalizeDepth(raw: unknown): SchemaDepth {
   const t = asString(raw).toLowerCase();
-  if (t.includes("comp")) return "compatto";
-  if (t.includes("dett")) return "dettagliato";
+  if (t.includes("comp") || t.includes("essen")) return "compatto";
+  if (t.includes("dett") || t.includes("compl")) return "dettagliato";
   return "equilibrato";
 }
 
@@ -140,43 +207,49 @@ function normalizeBlock(raw: unknown): SchemaBlock | null {
 
   if (kind === "heading" || kind === "h2" || kind === "h3") {
     const level = Number(o.level) === 3 ? 3 : 2;
-    const text = asString(o.text || o.title);
+    const text = repairMixedMathText(asString(o.text || o.title));
     if (!text) return null;
     return { kind: "heading", level, text };
   }
   if (kind === "paragraph" || kind === "p" || kind === "text") {
-    const text = asString(o.text || o.body);
+    const text = repairMixedMathText(asString(o.text || o.body));
     if (!text) return null;
     return { kind: "paragraph", text };
   }
   if (kind === "formula" || kind === "math" || kind === "equation") {
-    const latex = asString(o.latex || o.tex || o.formula || o.text);
+    const rawLatex = asString(o.latex || o.tex || o.formula || o.text);
+    if (!rawLatex) return null;
+    const { latex, ok } = sanitizeLatex(rawLatex);
     if (!latex) return null;
     return {
       kind: "formula",
-      latex: latex.replace(/^\$+|\$+$/g, "").trim(),
+      latex,
+      title: asString(o.title || o.name) || undefined,
       caption: asString(o.caption) || undefined,
+      conditions: asString(o.conditions || o.validity || o.ipotesi) || undefined,
+      sourcePages: asString(o.sourcePages || o.pages || o.pageRef) || undefined,
+      renderWarning: ok ? undefined : true,
     };
   }
   if (kind === "definition" || kind === "definizione") {
     const title = asString(o.title) || "Definizione";
-    const body = asString(o.body || o.text);
+    const body = repairMixedMathText(asString(o.body || o.text));
     if (!body) return null;
     return { kind: "definition", title, body };
   }
   if (kind === "theorem" || kind === "teorema") {
     const title = asString(o.title) || "Teorema";
-    const body = asString(o.body || o.text);
+    const body = repairMixedMathText(asString(o.body || o.text));
     if (!body) return null;
     return { kind: "theorem", title, body };
   }
-  if (kind === "note" || kind === "nota" || kind === "warning") {
-    const body = asString(o.body || o.text);
+  if (kind === "note" || kind === "nota" || kind === "warning" || kind === "osservazione") {
+    const body = repairMixedMathText(asString(o.body || o.text));
     if (!body) return null;
     return { kind: "note", body };
   }
   if (kind === "example" || kind === "esempio") {
-    const body = asString(o.body || o.text);
+    const body = repairMixedMathText(asString(o.body || o.text));
     if (!body) return null;
     return {
       kind: "example",
@@ -185,15 +258,17 @@ function normalizeBlock(raw: unknown): SchemaBlock | null {
     };
   }
   if (kind === "list" || kind === "lista" || kind === "bullets") {
-    const items = asStringArray(o.items);
+    const items = asStringArray(o.items).map(repairMixedMathText);
     if (items.length === 0) return null;
     return { kind: "list", ordered: Boolean(o.ordered), items };
   }
   if (kind === "table" || kind === "tabella") {
-    const headers = asStringArray(o.headers);
+    const headers = asStringArray(o.headers).map(repairMixedMathText);
     const rowsRaw = Array.isArray(o.rows) ? o.rows : [];
     const rows = rowsRaw
-      .map((r) => (Array.isArray(r) ? r.map((c) => asString(c)) : []))
+      .map((r) =>
+        Array.isArray(r) ? r.map((c) => repairMixedMathText(asString(c))) : [],
+      )
       .filter((r) => r.length > 0);
     if (headers.length === 0 || rows.length === 0) return null;
     return {
@@ -203,17 +278,38 @@ function normalizeBlock(raw: unknown): SchemaBlock | null {
       rows,
     };
   }
-  if (kind === "constants" || kind === "costanti" || kind === "units") {
+  if (kind === "constants" || kind === "costanti" || kind === "units" || kind === "symbols") {
     const itemsRaw = Array.isArray(o.items) ? o.items : [];
-    const items: { symbol: string; meaning: string; unit?: string }[] = [];
+    const items: {
+      symbol: string;
+      meaning: string;
+      value?: string;
+      unit?: string;
+    }[] = [];
     for (const it of itemsRaw) {
       if (!it || typeof it !== "object") continue;
       const row = it as Record<string, unknown>;
-      const symbol = asString(row.symbol || row.name);
-      const meaning = asString(row.meaning || row.description || row.body);
+      let symbol = asString(row.symbol || row.name);
+      if (symbol && !symbol.includes("$")) {
+        const repaired = repairLatex(symbol);
+        if (repaired && /\\|[α-ωΑ-Ω∇∂]/.test(repaired)) {
+          symbol = `$${repaired}$`;
+        }
+      } else {
+        symbol = repairMixedMathText(symbol);
+      }
+      const meaning = repairMixedMathText(
+        asString(row.meaning || row.description || row.body),
+      );
       if (!symbol || !meaning) continue;
+      const value = asString(row.value);
       const unit = asString(row.unit);
-      items.push(unit ? { symbol, meaning, unit } : { symbol, meaning });
+      items.push({
+        symbol,
+        meaning,
+        ...(value ? { value } : {}),
+        ...(unit ? { unit } : {}),
+      });
     }
     if (items.length === 0) return null;
     return { kind: "constants", items };
@@ -234,6 +330,7 @@ function normalizeSection(raw: unknown, index: number): SchemaSection | null {
     id: asString(o.id) || uid("sec"),
     title,
     blocks,
+    sourcePages: asString(o.sourcePages || o.pages) || undefined,
   };
 }
 
@@ -284,5 +381,87 @@ export function parseSchemaDocument(
       typeof o.pageEstimate === "number" && Number.isFinite(o.pageEstimate)
         ? Math.max(1, Math.round(o.pageEstimate))
         : undefined,
+    outlineTopics: asStringArray(o.outlineTopics),
+    generationNotes: asStringArray(o.generationNotes).length
+      ? asStringArray(o.generationNotes)
+      : undefined,
   };
+}
+
+export function parseSectionPayload(raw: unknown): SchemaSection {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Sezione AI non valida.");
+  }
+  const o = raw as Record<string, unknown>;
+  // Accept either { section: {...} } or a bare section / { blocks, title }
+  const sectionRaw = o.section && typeof o.section === "object" ? o.section : o;
+  const section = normalizeSection(sectionRaw, 0);
+  if (!section) throw new Error("Sezione senza blocchi validi.");
+  return section;
+}
+
+export function parseOutlinePayload(raw: unknown): {
+  subject: string;
+  chapters: { id: string; title: string; pageFrom?: number; pageTo?: number; focus: string }[];
+} {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Outline non valido.");
+  }
+  const o = raw as Record<string, unknown>;
+  const subject = asString(o.subject) || "Materia";
+  const chaptersRaw = Array.isArray(o.chapters)
+    ? o.chapters
+    : Array.isArray(o.topics)
+      ? o.topics
+      : [];
+  const chapters: {
+    id: string;
+    title: string;
+    pageFrom?: number;
+    pageTo?: number;
+    focus: string;
+  }[] = [];
+
+  for (let i = 0; i < chaptersRaw.length; i++) {
+    const c = chaptersRaw[i];
+    if (typeof c === "string") {
+      const title = c.trim();
+      if (!title) continue;
+      chapters.push({
+        id: uid("ch"),
+        title,
+        focus: title,
+      });
+      continue;
+    }
+    if (!c || typeof c !== "object") continue;
+    const row = c as Record<string, unknown>;
+    const title = asString(row.title || row.name || row.topic);
+    if (!title) continue;
+    const pageFrom =
+      typeof row.pageFrom === "number"
+        ? row.pageFrom
+        : typeof row.from === "number"
+          ? row.from
+          : undefined;
+    const pageTo =
+      typeof row.pageTo === "number"
+        ? row.pageTo
+        : typeof row.to === "number"
+          ? row.to
+          : undefined;
+    chapters.push({
+      id: asString(row.id) || uid("ch"),
+      title,
+      pageFrom,
+      pageTo,
+      focus: asString(row.focus || row.summary) || title,
+    });
+  }
+
+  if (chapters.length === 0) {
+    throw new Error("Nessun capitolo/argomento individuato nel materiale.");
+  }
+
+  return { subject, chapters };
 }

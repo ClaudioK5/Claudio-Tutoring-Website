@@ -3,6 +3,7 @@ import "server-only";
 import { readFileSync } from "fs";
 import path from "path";
 import katex from "katex";
+import { repairLatex } from "./latex";
 import type { SchemaBlock, SchemaDocument } from "./types";
 import { DEPTH_LABELS, DOC_TYPE_LABELS } from "./types";
 
@@ -43,7 +44,7 @@ export function renderMixedMath(text: string): string {
     try {
       if (m[1] != null) {
         parts.push(
-          katex.renderToString(m[1].trim(), {
+          katex.renderToString(repairLatex(m[1].trim()), {
             displayMode: true,
             throwOnError: false,
             strict: "ignore",
@@ -51,7 +52,7 @@ export function renderMixedMath(text: string): string {
         );
       } else if (m[2] != null) {
         parts.push(
-          katex.renderToString(m[2].trim(), {
+          katex.renderToString(repairLatex(m[2].trim()), {
             displayMode: false,
             throwOnError: false,
             strict: "ignore",
@@ -67,20 +68,56 @@ export function renderMixedMath(text: string): string {
   return parts.join("");
 }
 
-function renderFormula(latex: string, caption?: string): string {
+function renderFormula(block: {
+  latex: string;
+  title?: string;
+  caption?: string;
+  conditions?: string;
+  sourcePages?: string;
+  renderWarning?: boolean;
+}): string {
   let html: string;
   try {
-    html = katex.renderToString(latex, {
+    html = katex.renderToString(block.latex, {
       displayMode: true,
-      throwOnError: false,
+      throwOnError: !block.renderWarning,
       strict: "ignore",
     });
   } catch {
-    html = `<code>${escapeHtml(latex)}</code>`;
+    try {
+      html = katex.renderToString(block.latex, {
+        displayMode: true,
+        throwOnError: false,
+        strict: "ignore",
+      });
+    } catch {
+      html = `<code class="sf-latex-fallback">${escapeHtml(block.latex)}</code>`;
+    }
   }
-  return `<div class="sf-formula"><div class="sf-formula-inner">${html}</div>${
-    caption ? `<p class="sf-caption">${renderMixedMath(caption)}</p>` : ""
-  }</div>`;
+
+  const isWide =
+    block.latex.length > 72 ||
+    /\\begin\{|\\sum|\\int|\\oint|\\prod|\\matrix|\\begin\{cases\}/.test(
+      block.latex,
+    );
+
+  const title = block.title
+    ? `<div class="sf-formula-title">${escapeHtml(block.title)}</div>`
+    : "";
+  const conditions = block.conditions
+    ? `<p class="sf-formula-cond">${renderMixedMath(block.conditions)}</p>`
+    : "";
+  const pages = block.sourcePages
+    ? `<p class="sf-formula-pages">p. ${escapeHtml(block.sourcePages)}</p>`
+    : "";
+  const caption = block.caption
+    ? `<p class="sf-caption">${renderMixedMath(block.caption)}</p>`
+    : "";
+  const warn = block.renderWarning
+    ? `<p class="sf-formula-warn">Verifica questa formula sul materiale</p>`
+    : "";
+
+  return `<div class="sf-formula${isWide ? " sf-formula-wide" : ""}">${title}<div class="sf-formula-inner">${html}</div>${conditions}${caption}${pages}${warn}</div>`;
 }
 
 function renderBlock(block: SchemaBlock): string {
@@ -90,7 +127,7 @@ function renderBlock(block: SchemaBlock): string {
     case "paragraph":
       return `<p class="sf-p">${renderMixedMath(block.text)}</p>`;
     case "formula":
-      return renderFormula(block.latex, block.caption);
+      return renderFormula(block);
     case "definition":
       return `<div class="sf-box sf-definition"><div class="sf-box-label">Definizione · ${escapeHtml(block.title)}</div><div class="sf-box-body">${renderMixedMath(block.body)}</div></div>`;
     case "theorem":
@@ -123,13 +160,24 @@ function renderBlock(block: SchemaBlock): string {
       }<table class="sf-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
     }
     case "constants": {
+      const hasValue = block.items.some((it) => Boolean(it.value));
       const rows = block.items
-        .map(
-          (it) =>
-            `<tr><td class="sf-sym">${renderMixedMath(it.symbol)}</td><td>${renderMixedMath(it.meaning)}</td><td>${escapeHtml(it.unit || "—")}</td></tr>`,
-        )
+        .map((it) => {
+          const cols = [
+            `<td class="sf-sym">${renderMixedMath(it.symbol)}</td>`,
+            `<td>${renderMixedMath(it.meaning)}</td>`,
+          ];
+          if (hasValue) {
+            cols.push(`<td>${escapeHtml(it.value || "—")}</td>`);
+          }
+          cols.push(`<td>${escapeHtml(it.unit || "—")}</td>`);
+          return `<tr>${cols.join("")}</tr>`;
+        })
         .join("");
-      return `<div class="sf-table-wrap"><table class="sf-table"><thead><tr><th>Simbolo</th><th>Significato</th><th>Unità</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      const head = hasValue
+        ? `<th>Simbolo</th><th>Grandezza</th><th>Valore</th><th>Unità</th>`
+        : `<th>Simbolo</th><th>Grandezza</th><th>Unità</th>`;
+      return `<div class="sf-table-wrap"><table class="sf-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
     }
     default:
       return "";
@@ -270,6 +318,28 @@ html, body {
   font-weight: 700;
   color: var(--sf-accent-deep);
   break-after: avoid;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.sf-section-pages {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 7pt;
+  font-weight: 600;
+  color: var(--sf-muted);
+  white-space: nowrap;
+}
+
+.sf-gen-notes {
+  margin: 8px 0 4px;
+  padding: 6px 8px;
+  border: 1px dashed #e8d3a2;
+  background: #fffaf0;
+  font-size: 7.5pt;
+  color: #8a5a10;
+  column-span: all;
 }
 
 .sf-h2 {
@@ -302,7 +372,52 @@ html, body {
   text-align: center;
 }
 
+.sf-formula-wide {
+  column-span: all;
+  break-inside: avoid;
+  margin-top: 6px;
+  margin-bottom: 8px;
+}
+
+.sf-formula-title {
+  margin: 0 0 3px;
+  font-size: 7.2pt;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--sf-accent-deep);
+  text-align: left;
+}
+
 .sf-formula-inner { overflow-x: auto; }
+
+.sf-formula-cond {
+  margin: 3px 0 0;
+  font-size: 7pt;
+  color: var(--sf-muted);
+  text-align: left;
+  font-style: italic;
+}
+
+.sf-formula-pages {
+  margin: 2px 0 0;
+  font-size: 6.5pt;
+  color: #7a9488;
+  text-align: right;
+}
+
+.sf-formula-warn {
+  margin: 2px 0 0;
+  font-size: 6.5pt;
+  color: #9a3412;
+  text-align: left;
+}
+
+.sf-latex-fallback {
+  font-size: 8pt;
+  color: #9a3412;
+  word-break: break-word;
+}
 
 .sf-caption {
   margin: 3px 0 0;
@@ -383,7 +498,12 @@ html, body {
 @media print {
   @page {
     size: A4;
-    margin: 10mm;
+    margin: 12mm 10mm 14mm;
+    @bottom-center {
+      content: "claudiotutoring.com · " counter(page);
+      font-size: 7pt;
+      color: #4a675c;
+    }
   }
   html, body {
     background: white !important;
@@ -400,10 +520,18 @@ html, body {
   .sf-columns {
     column-fill: auto;
   }
+  .sf-section-title, .sf-h2, .sf-h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
   .sf-section, .sf-box, .sf-formula, .sf-table-wrap {
     break-inside: avoid;
     page-break-inside: avoid;
   }
+  .sf-formula-wide {
+    column-span: all;
+  }
+  .sf-footer { display: none; }
 }
 `;
 
@@ -423,9 +551,19 @@ export function renderSchemaDocumentHtml(doc: SchemaDocument): string {
   const sections = doc.sections
     .map((sec, i) => {
       const blocks = sec.blocks.map(renderBlock).join("\n");
-      return `<section class="sf-section"><h2 class="sf-section-title">${i + 1}. ${renderMixedMath(sec.title)}</h2>${blocks}</section>`;
+      const pages = sec.sourcePages
+        ? `<span class="sf-section-pages">p. ${escapeHtml(sec.sourcePages)}</span>`
+        : "";
+      return `<section class="sf-section"><h2 class="sf-section-title">${i + 1}. ${renderMixedMath(sec.title)}${pages}</h2>${blocks}</section>`;
     })
     .join("\n");
+
+  const notes =
+    doc.generationNotes && doc.generationNotes.length > 0
+      ? `<div class="sf-gen-notes">${doc.generationNotes
+          .map((n) => `<p>${escapeHtml(n)}</p>`)
+          .join("")}</div>`
+      : "";
 
   // Columns for formulari and compact/balanced docs; single column only for detailed riassunti.
   const useColumns =
@@ -465,6 +603,7 @@ export function renderSchemaDocumentHtml(doc: SchemaDocument): string {
     ${topics ? `<div class="sf-topics">${topics}</div>` : ""}
     <div class="sf-columns">
       ${sections}
+      ${notes}
     </div>
     <footer class="sf-footer">
       <div>Documento didattico · <strong>claudiotutoring.com</strong></div>

@@ -47,10 +47,22 @@ const DOC_TYPES: {
   },
 ];
 
-const DEPTHS: { id: SchemaDepth; label: string }[] = [
-  { id: "compatto", label: "Compatto" },
-  { id: "equilibrato", label: "Equilibrato" },
-  { id: "dettagliato", label: "Dettagliato" },
+const DEPTHS: { id: SchemaDepth; label: string; hint: string }[] = [
+  {
+    id: "compatto",
+    label: "Essenziale",
+    hint: "Formule chiave di ogni macro-argomento",
+  },
+  {
+    id: "equilibrato",
+    label: "Equilibrato",
+    hint: "Fondamentali + casi particolari + condizioni",
+  },
+  {
+    id: "dettagliato",
+    label: "Completo",
+    hint: "Approfondito: derivate, tabelle, osservazioni",
+  },
 ];
 
 export function SchemiConfig({
@@ -199,11 +211,16 @@ export function SchemiConfig({
               type="button"
               onClick={() => setDraft((c) => ({ ...c, depth: d.id }))}
               className={`schemi-chip ${draft.depth === d.id ? "schemi-chip-on" : ""}`}
+              title={d.hint}
             >
               {d.label}
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs text-[#A6C4BA]">
+          {DEPTHS.find((d) => d.id === draft.depth)?.hint}
+          . La modalità cambia la profondità, non i capitoli analizzati.
+        </p>
       </div>
 
       <div className="mt-8">
