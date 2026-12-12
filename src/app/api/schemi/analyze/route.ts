@@ -17,7 +17,7 @@ function jsonError(message: string, status: number) {
 export async function POST(request: Request) {
   try {
     if (!process.env.DEEPSEEK_API_KEY?.trim()) {
-      return jsonError("DEEPSEEK_API_KEY non configurata.", 503);
+      return jsonError("Servizio di analisi non disponibile.", 503);
     }
 
     const session = await auth();

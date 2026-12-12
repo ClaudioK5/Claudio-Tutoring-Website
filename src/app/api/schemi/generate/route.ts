@@ -75,19 +75,10 @@ export async function POST(request: Request) {
 
   const run = async () => {
     try {
-      if (!process.env.DEEPSEEK_API_KEY?.trim()) {
+      if (!process.env.DEEPSEEK_API_KEY?.trim() || !process.env.OPENAI_API_KEY?.trim()) {
         await send({
           type: "error",
-          error:
-            "DEEPSEEK_API_KEY non configurata. Aggiungila in .env.local e su Vercel.",
-        });
-        return;
-      }
-      if (!process.env.OPENAI_API_KEY?.trim()) {
-        await send({
-          type: "error",
-          error:
-            "OPENAI_API_KEY non configurata. Aggiungila in .env.local e su Vercel.",
+          error: "Servizio di generazione non configurato. Riprova più tardi.",
         });
         return;
       }
@@ -169,7 +160,7 @@ export async function POST(request: Request) {
 
       await send({
         type: "progress",
-        message: "DeepSeek estrae il brief delle formule…",
+        message: "Analisi delle formule dal materiale…",
       });
       const brief = await extractFormulaBriefWithDeepSeek({ config, files });
       console.info("[schemi/brief]", {

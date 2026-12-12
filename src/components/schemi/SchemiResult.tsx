@@ -138,7 +138,7 @@ export function SchemiResult({
       </div>
 
       <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-relaxed text-[#A6C4BA]">
-        Brief DeepSeek → PDF OpenAI (max 2 pagine), stile ClaudioTutoring.
+        Formulario stampabile (max 2 pagine), stile ClaudioTutoring.
       </p>
 
       {actionError && (

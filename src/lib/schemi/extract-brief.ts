@@ -64,7 +64,7 @@ function getApiKey(): string {
   const key = process.env.DEEPSEEK_API_KEY?.trim();
   if (!key) {
     throw new Error(
-      "DEEPSEEK_API_KEY non configurata. Aggiungila in .env.local e su Vercel.",
+      "Servizio di analisi non configurato.",
     );
   }
   return key;
@@ -153,7 +153,7 @@ Restituisci SOLO JSON:
 
 function normalizeBrief(raw: unknown, config: SchemaConfig): FormulaBrief {
   if (!raw || typeof raw !== "object") {
-    throw new Error("Brief DeepSeek non valido.");
+    throw new Error("Analisi delle formule non valida.");
   }
   const budget = DEPTH_BUDGET[config.depth];
   const o = raw as Record<string, unknown>;
@@ -233,7 +233,7 @@ function normalizeBrief(raw: unknown, config: SchemaConfig): FormulaBrief {
   }
 
   if (sections.length === 0) {
-    throw new Error("DeepSeek non ha estratto sezioni utili. Riprova.");
+    throw new Error("Non sono state estratte sezioni utili. Riprova.");
   }
 
   const trimmed = sections.slice(0, budget.maxSections);
@@ -319,7 +319,7 @@ async function deepSeekChatJson(input: {
     if (!res.ok) {
       const detail2 = await res.text().catch(() => "");
       throw new Error(
-        `DeepSeek fallito (${res.status}). ${(detail2 || detail).slice(0, 200)}`,
+        `Analisi fallita (${res.status}). ${(detail2 || detail).slice(0, 200)}`,
       );
     }
   }
@@ -328,7 +328,7 @@ async function deepSeekChatJson(input: {
     choices?: { message?: { content?: string | null } }[];
   };
   const content = completion.choices?.[0]?.message?.content;
-  if (!content) throw new Error("DeepSeek ha restituito una risposta vuota.");
+  if (!content) throw new Error("Analisi delle formule vuota. Riprova.");
   return extractJsonObject(content);
 }
 
@@ -448,14 +448,14 @@ export async function extractFormulaBriefWithDeepSeek(input: {
     console.error("[schemi/extract-brief] failed", err);
     if (
       err instanceof Error &&
-      (/DeepSeek fallito|risposta vuota|troppo povero|troppo monotematico/i.test(
+      (/Analisi fallita|vuota|troppo povero|troppo monotematico/i.test(
         err.message,
       ))
     ) {
       throw err;
     }
     throw new Error(
-      "Impossibile leggere il brief delle formule da DeepSeek. Riprova.",
+      "Impossibile completare l'analisi delle formule. Riprova.",
     );
   }
 }

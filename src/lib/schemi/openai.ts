@@ -24,9 +24,7 @@ const DEFAULT_MODELS = [
 function getApiKey(): string {
   const key = process.env.OPENAI_API_KEY?.trim();
   if (!key) {
-    throw new Error(
-      "OPENAI_API_KEY non configurata. Aggiungila in .env.local e su Vercel.",
-    );
+    throw new Error("Servizio di generazione non configurato.");
   }
   return key;
 }
@@ -160,7 +158,7 @@ export async function generateFormularioWithOpenAI(input: {
   const client = getClient();
   const { templatePy, styleMock } = loadTemplateAssets();
 
-  progress("Upload brief + template su OpenAI…");
+  progress("Preparo template e contenuto…");
   const tUpload = Date.now();
   const briefJson = Buffer.from(JSON.stringify(input.brief, null, 2), "utf8");
   const briefId = await uploadBuffer(
@@ -199,7 +197,7 @@ export async function generateFormularioWithOpenAI(input: {
     },
   ];
 
-  progress("OpenAI genera il PDF dal brief…");
+  progress("Composizione del PDF in corso…");
   const tModel = Date.now();
   const models = pickModels();
   let response: OpenAI.Responses.Response | null = null;
@@ -246,8 +244,8 @@ export async function generateFormularioWithOpenAI(input: {
   if (!response) {
     throw new Error(
       lastError instanceof Error
-        ? `OpenAI non disponibile: ${lastError.message}`
-        : "Nessun modello OpenAI disponibile per Schemi.",
+        ? `Generazione non disponibile: ${lastError.message}`
+        : "Servizio di generazione non disponibile. Riprova tra poco.",
     );
   }
   const modelMs = Date.now() - tModel;
@@ -259,7 +257,7 @@ export async function generateFormularioWithOpenAI(input: {
   if (!citation) {
     const text = response.output_text?.slice(0, 400) || "";
     throw new Error(
-      `OpenAI non ha restituito un file PDF. ${text ? `Dettaglio: ${text}` : "Riprova."}`,
+      `Non è stato possibile creare il PDF. ${text ? `Dettaglio: ${text}` : "Riprova."}`,
     );
   }
 
@@ -287,7 +285,7 @@ export async function generateFormularioWithOpenAI(input: {
     generatedAt: new Date().toISOString(),
     pageEstimate: validation.pageCount,
     generationNotes: [
-      `Ibrido: DeepSeek brief → OpenAI CI (${usedModel}).`,
+      `Formulario generato (${usedModel}).`,
     ],
   };
 
