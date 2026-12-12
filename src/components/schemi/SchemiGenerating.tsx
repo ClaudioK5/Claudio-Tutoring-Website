@@ -2,16 +2,25 @@ type Props = { status: string };
 
 const STEPS = [
   "Upload materiale",
-  "Analisi OpenAI + Code Interpreter",
-  "Generazione PDF",
+  "DeepSeek: brief formule",
+  "OpenAI: generazione PDF",
   "Verifica 1–2 pagine",
 ];
 
 function activeStepIndex(status: string): number {
   const s = status.toLowerCase();
-  if (s.includes("verific")) return 3;
-  if (s.includes("gener") || s.includes("pdf") || s.includes("scarico")) return 2;
-  if (s.includes("modello") || s.includes("analizza") || s.includes("openai")) return 1;
+  if (s.includes("verific") || s.includes("salvat")) return 3;
+  if (
+    s.includes("openai") ||
+    s.includes("genera il pdf") ||
+    s.includes("scarico") ||
+    s.includes("template")
+  ) {
+    return 2;
+  }
+  if (s.includes("deepseek") || s.includes("brief") || s.includes("estr")) {
+    return 1;
+  }
   return 0;
 }
 
@@ -48,8 +57,9 @@ export function SchemiGenerating({ status }: Props) {
         ))}
       </ul>
       <p className="mt-8 text-xs leading-relaxed text-[#A6C4BA]">
-        Il PDF viene creato direttamente da OpenAI (Code Interpreter), senza
-        riprocessare le formule sul nostro server.
+        DeepSeek legge il materiale e produce un brief compatto; OpenAI
+        (Code Interpreter) compone solo il PDF stilizzato — senza rinviare
+        l&apos;intero PDF sorgente.
       </p>
     </div>
   );

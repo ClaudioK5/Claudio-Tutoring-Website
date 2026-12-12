@@ -4,7 +4,7 @@ import {
   getR2ObjectBuffer,
   isR2Configured,
 } from "@/lib/eserciziari/r2";
-import { analyzeTopicsWithOpenAI } from "@/lib/schemi/openai";
+import { analyzeTopicsWithDeepSeek } from "@/lib/schemi/extract-brief";
 import { SCHEMI_MAX_FILES, SCHEMI_R2_PREFIX } from "@/lib/schemi/limits";
 
 export const runtime = "nodejs";
@@ -16,8 +16,8 @@ function jsonError(message: string, status: number) {
 
 export async function POST(request: Request) {
   try {
-    if (!process.env.OPENAI_API_KEY?.trim()) {
-      return jsonError("OPENAI_API_KEY non configurata.", 503);
+    if (!process.env.DEEPSEEK_API_KEY?.trim()) {
+      return jsonError("DEEPSEEK_API_KEY non configurata.", 503);
     }
 
     const session = await auth();
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const result = await analyzeTopicsWithOpenAI({ files });
+    const result = await analyzeTopicsWithDeepSeek({ files });
     return NextResponse.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Analisi non riuscita.";

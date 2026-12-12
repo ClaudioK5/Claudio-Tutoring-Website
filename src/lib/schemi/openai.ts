@@ -4,15 +4,13 @@ import { readFileSync } from "fs";
 import path from "path";
 import OpenAI from "openai";
 import type { SchemaConfig, SchemaDocument } from "./types";
+import type { FormulaBrief } from "./extract-brief";
 import {
   buildSchemiSystemInstructions,
-  buildSchemiUserPrompt,
+  buildSchemiUserPromptFromBrief,
 } from "./instructions";
 import { validateFormularioPdf } from "./pdf-validate";
 import { SCHEMI_MAX_FILE_BYTES } from "./limits";
-
-/** Soft cap for OpenAI direct PDF input (cost/context). */
-export const SCHEMI_OPENAI_MAX_FILE_BYTES = 40 * 1024 * 1024;
 
 const DEFAULT_MODELS = [
   "gpt-6.3-astra",
@@ -66,11 +64,6 @@ export function classifyUpload(file: {
   if (file.size <= 0) throw new Error("File vuoto.");
   if (file.size > SCHEMI_MAX_FILE_BYTES) {
     throw new Error("File troppo grande (max 100 MB per file).");
-  }
-  if (file.size > SCHEMI_OPENAI_MAX_FILE_BYTES) {
-    throw new Error(
-      `File troppo grande per generazione OpenAI (max ${Math.round(SCHEMI_OPENAI_MAX_FILE_BYTES / (1024 * 1024))} MB). Seleziona un capitolo o riduci il PDF.`,
-    );
   }
   const isPdf = type === "application/pdf" || name.endsWith(".pdf");
   const isDocx =
@@ -154,12 +147,12 @@ export type OpenAiSchemiResult = {
 };
 
 /**
- * Generate formulario PDF via OpenAI Responses API + Code Interpreter.
- * Returns validated PDF bytes (1–2 pages).
+ * Generate formulario PDF via OpenAI CI from a DeepSeek brief only
+ * (no large source PDF → drastically lower OpenAI token cost).
  */
 export async function generateFormularioWithOpenAI(input: {
   config: SchemaConfig;
-  files: { buffer: Buffer; fileName: string; contentType: string }[];
+  brief: FormulaBrief;
   onProgress?: (message: string) => void;
 }): Promise<OpenAiSchemiResult> {
   const t0 = Date.now();
@@ -167,23 +160,15 @@ export async function generateFormularioWithOpenAI(input: {
   const client = getClient();
   const { templatePy, styleMock } = loadTemplateAssets();
 
-  progress("Upload su OpenAI…");
+  progress("Upload brief + template su OpenAI…");
   const tUpload = Date.now();
-  const sourceIds: string[] = [];
-  for (const f of input.files) {
-    classifyUpload({
-      name: f.fileName,
-      type: f.contentType,
-      size: f.buffer.byteLength,
-    });
-    const id = await uploadBuffer(
-      client,
-      f.buffer,
-      f.fileName,
-      f.contentType || "application/pdf",
-    );
-    sourceIds.push(id);
-  }
+  const briefJson = Buffer.from(JSON.stringify(input.brief, null, 2), "utf8");
+  const briefId = await uploadBuffer(
+    client,
+    briefJson,
+    "formula-brief.json",
+    "application/json",
+  );
   const templateId = await uploadBuffer(
     client,
     templatePy,
@@ -198,33 +183,23 @@ export async function generateFormularioWithOpenAI(input: {
   );
   const uploadMs = Date.now() - tUpload;
 
-  const fileIdsForContainer = [...sourceIds, templateId, mockId];
+  const fileIdsForContainer = [briefId, templateId, mockId];
 
   const inputContent: OpenAI.Responses.ResponseInputContent[] = [
-    ...sourceIds.map((file_id) => ({
-      type: "input_file" as const,
-      file_id,
-      detail: "high" as const,
-    })),
+    { type: "input_file", file_id: briefId },
     {
-      type: "input_file" as const,
+      type: "input_file",
       file_id: mockId,
-      detail: "high" as const,
+      detail: "low",
     },
+    { type: "input_file", file_id: templateId },
     {
-      type: "input_file" as const,
-      file_id: templateId,
-    },
-    {
-      type: "input_text" as const,
-      text: buildSchemiUserPrompt(
-        input.config,
-        input.files.map((f) => f.fileName),
-      ),
+      type: "input_text",
+      text: buildSchemiUserPromptFromBrief(input.config, input.brief),
     },
   ];
 
-  progress("Il modello analizza e genera il PDF…");
+  progress("OpenAI genera il PDF dal brief…");
   const tModel = Date.now();
   const models = pickModels();
   let response: OpenAI.Responses.Response | null = null;
@@ -242,7 +217,7 @@ export async function generateFormularioWithOpenAI(input: {
             type: "code_interpreter",
             container: {
               type: "auto",
-              memory_limit: "4g",
+              memory_limit: "1g",
               file_ids: fileIdsForContainer,
             },
           },
@@ -297,27 +272,22 @@ export async function generateFormularioWithOpenAI(input: {
     throw new Error(validation.error || "PDF non valido.");
   }
 
-  const subject =
-    input.config.subject.trim() ||
-    inferSubjectFromFiles(input.files.map((f) => f.fileName)) ||
-    "Formulario";
-  const title = `${subject} — Formulario`;
-
+  const subject = input.brief.subject || input.config.subject.trim() || "Formulario";
   const document: SchemaDocument = {
     id: uid("schema"),
-    title,
+    title: input.brief.title || `${subject} — Formulario`,
     subject,
     docType: input.config.docType,
     depth: input.config.depth,
     pageFormat: input.config.pageFormat,
-    topics: input.config.topics,
+    topics: input.brief.topics.length ? input.brief.topics : input.config.topics,
     includeDiagrams: false,
     includeExamples: false,
     sections: [],
     generatedAt: new Date().toISOString(),
     pageEstimate: validation.pageCount,
     generationNotes: [
-      `Generato con OpenAI Code Interpreter (${usedModel}).`,
+      `Ibrido: DeepSeek brief → OpenAI CI (${usedModel}).`,
     ],
   };
 
@@ -337,75 +307,4 @@ export async function generateFormularioWithOpenAI(input: {
       outputTokens: usage?.output_tokens,
     },
   };
-}
-
-function inferSubjectFromFiles(names: string[]): string {
-  const base = names[0]?.replace(/\.[^.]+$/, "") ?? "";
-  return base.replace(/[_-]+/g, " ").trim().slice(0, 80);
-}
-
-/** Light topic detection without Code Interpreter. */
-export async function analyzeTopicsWithOpenAI(input: {
-  files: { buffer: Buffer; fileName: string; contentType: string }[];
-}): Promise<{ subject: string; topics: string[] }> {
-  if (input.files.length === 0) return { subject: "", topics: [] };
-  const client = getClient();
-  const fileIds: string[] = [];
-  for (const f of input.files.slice(0, 2)) {
-    const id = await uploadBuffer(
-      client,
-      f.buffer,
-      f.fileName,
-      f.contentType || "application/pdf",
-    );
-    fileIds.push(id);
-  }
-
-  const models = pickModels();
-  let lastError: unknown;
-  for (const model of models) {
-    try {
-      const response = await client.responses.create({
-        model,
-        instructions:
-          "Estrai materia universitaria e max 10 argomenti per un formulario. Rispondi SOLO JSON: {\"subject\":\"...\",\"topics\":[\"...\"]}",
-        input: [
-          {
-            type: "message",
-            role: "user",
-            content: [
-              ...fileIds.map((file_id) => ({
-                type: "input_file" as const,
-                file_id,
-                detail: "low" as const,
-              })),
-              {
-                type: "input_text" as const,
-                text: "Analizza il materiale e restituisci subject + topics in JSON.",
-              },
-            ],
-          },
-        ],
-      });
-      const text = response.output_text || "";
-      const start = text.indexOf("{");
-      const end = text.lastIndexOf("}");
-      if (start < 0 || end < 0) return { subject: "", topics: [] };
-      const parsed = JSON.parse(text.slice(start, end + 1)) as {
-        subject?: unknown;
-        topics?: unknown;
-      };
-      return {
-        subject: typeof parsed.subject === "string" ? parsed.subject.trim() : "",
-        topics: Array.isArray(parsed.topics)
-          ? parsed.topics.map((t) => String(t).trim()).filter(Boolean).slice(0, 10)
-          : [],
-      };
-    } catch (err) {
-      lastError = err;
-      continue;
-    }
-  }
-  console.error("[schemi/openai analyze]", lastError);
-  return { subject: "", topics: [] };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   analyzeSchemiMaterial,
   requestSchemaGeneration,
@@ -15,6 +15,8 @@ import { SchemiResult } from "./SchemiResult";
 type Step = "landing" | "config" | "generating" | "result";
 
 type Staged = { key: string; fileName: string; contentType: string };
+
+type Quota = { used: number; limit: number; remaining: number };
 
 const defaultConfig: SchemaConfig = {
   subject: "",
@@ -34,11 +36,31 @@ export function SchemiApp() {
   const [status, setStatus] = useState("Preparazione…");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [quota, setQuota] = useState<Quota | null>(null);
 
   const [document, setDocument] = useState<SchemaDocument | null>(null);
   const [documentId, setDocumentId] = useState<string | null>(null);
   const [html, setHtml] = useState<string>("");
   const [pageCount, setPageCount] = useState(1);
+
+  async function refreshQuota() {
+    try {
+      const res = await fetch("/api/schemi/quota");
+      if (!res.ok) return;
+      const data = (await res.json()) as Quota;
+      setQuota({
+        used: data.used,
+        limit: data.limit,
+        remaining: data.remaining,
+      });
+    } catch {
+      /* ignore */
+    }
+  }
+
+  useEffect(() => {
+    void refreshQuota();
+  }, []);
 
   const canGenerate = useMemo(() => {
     return (
@@ -98,6 +120,13 @@ export function SchemiApp() {
   }
 
   async function generate(nextConfig: SchemaConfig) {
+    if (quota && quota.remaining <= 0) {
+      setError(
+        `Hai raggiunto il limite di ${quota.limit} formulari. I documenti già creati restano scaricabili dall'Area Studente.`,
+      );
+      setStep("config");
+      return;
+    }
     setConfig(nextConfig);
     setError(null);
     setStep("generating");
@@ -114,14 +143,27 @@ export function SchemiApp() {
       setHtml(result.html);
       setPageCount(result.pageCount);
       setStep("result");
+      void refreshQuota();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Generazione non riuscita.");
       setStep("config");
+      void refreshQuota();
     }
   }
 
+  const quotaLabel =
+    quota != null
+      ? `Formulari rimanenti: ${quota.remaining} di ${quota.limit} (lifetime)`
+      : null;
+
   return (
     <div className="relative mx-auto max-w-5xl">
+      {quotaLabel && step !== "generating" && (
+        <p className="mb-4 text-center text-xs font-medium text-[#A6C4BA]">
+          {quotaLabel}
+        </p>
+      )}
+
       {step === "landing" && (
         <SchemiLanding
           files={files}
@@ -141,7 +183,7 @@ export function SchemiApp() {
               ? staged.map((s) => s.fileName)
               : files.map((f) => f.name)
           }
-          canGenerate={canGenerate}
+          canGenerate={canGenerate && (quota == null || quota.remaining > 0)}
           canDetectTopics={files.length > 0 || staged.length > 0}
           detecting={busy}
           error={error}

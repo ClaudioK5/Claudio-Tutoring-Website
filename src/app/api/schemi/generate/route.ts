@@ -7,11 +7,12 @@ import {
 } from "@/lib/eserciziari/r2";
 import { isPlatformDbConfigured } from "@/lib/platform/db";
 import { getPlatformUserById } from "@/lib/platform/users";
+import { extractFormulaBriefWithDeepSeek } from "@/lib/schemi/extract-brief";
 import {
   SCHEMI_DOCS_PREFIX,
-  SCHEMI_FREE_STANDARD_LIMIT,
   SCHEMI_MAX_FILES,
   SCHEMI_R2_PREFIX,
+  schemiLifetimeLimit,
 } from "@/lib/schemi/limits";
 import { generateFormularioWithOpenAI } from "@/lib/schemi/openai";
 import { countSchemaDocuments, saveSchemaDocument } from "@/lib/schemi/store";
@@ -75,6 +76,14 @@ export async function POST(request: Request) {
 
   const run = async () => {
     try {
+      if (!process.env.DEEPSEEK_API_KEY?.trim()) {
+        await send({
+          type: "error",
+          error:
+            "DEEPSEEK_API_KEY non configurata. Aggiungila in .env.local e su Vercel.",
+        });
+        return;
+      }
       if (!process.env.OPENAI_API_KEY?.trim()) {
         await send({
           type: "error",
@@ -109,17 +118,17 @@ export async function POST(request: Request) {
         return;
       }
 
-      const isStudent = platformUser.accessLevel === "student";
-      if (!isStudent) {
-        const used = await countSchemaDocuments(platformUser.id);
-        if (used >= SCHEMI_FREE_STANDARD_LIMIT) {
-          await send({
-            type: "error",
-            error:
-              "Hai raggiunto il limite demo. Attiva l'accesso studente dalle lezioni ClaudioTutoring per continuare.",
-          });
-          return;
-        }
+      const used = await countSchemaDocuments(platformUser.id);
+      const limit = schemiLifetimeLimit(platformUser.accessLevel);
+      if (used >= limit) {
+        const isStudent = platformUser.accessLevel === "student";
+        await send({
+          type: "error",
+          error: isStudent
+            ? `Hai raggiunto il limite di ${limit} formulari (lifetime). I documenti già creati restano scaricabili dall'Area Studente.`
+            : `Hai raggiunto il limite demo di ${limit} formulari. Attiva l'accesso studente dalle lezioni ClaudioTutoring per ottenerne fino a ${schemiLifetimeLimit("student")}.`,
+        });
+        return;
       }
 
       const body = (await request.json()) as {
@@ -172,9 +181,22 @@ export async function POST(request: Request) {
         }
       }
 
+      await send({
+        type: "progress",
+        message: "DeepSeek estrae il brief delle formule…",
+      });
+      const brief = await extractFormulaBriefWithDeepSeek({ config, files });
+      console.info("[schemi/brief]", {
+        title: brief.title,
+        subject: brief.subject,
+        sections: brief.sections.length,
+        formulas: brief.sections.reduce((n, s) => n + s.formulas.length, 0),
+        pageTarget: brief.pageTarget,
+      });
+
       const result = await generateFormularioWithOpenAI({
         config,
-        files,
+        brief,
         onProgress: (message) => {
           void send({ type: "progress", message });
         },
@@ -212,7 +234,6 @@ export async function POST(request: Request) {
         document: result.document,
         pageCount: result.pageCount,
         pdfAvailable: true,
-        // Tiny placeholder HTML — preview uses the real PDF endpoint.
         html: `<!DOCTYPE html><html><body style="font-family:system-ui;padding:2rem;text-align:center"><p>PDF pronto (${result.pageCount} pag.).</p></body></html>`,
         metrics: result.metrics,
         accessLevel: platformUser.accessLevel,
