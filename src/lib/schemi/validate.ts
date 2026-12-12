@@ -20,14 +20,95 @@ function asStringArray(v: unknown): string[] {
   return v.map((x) => asString(x)).filter(Boolean);
 }
 
+function stripBomAndFences(raw: string): string {
+  let s = raw.trim().replace(/^\uFEFF/, "");
+  const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced?.[1]) s = fenced[1].trim();
+  const start = s.indexOf("{");
+  if (start > 0) s = s.slice(start);
+  return s.trim();
+}
+
+/** Fix common model JSON issues: trailing commas, light truncation. */
+function repairJsonText(input: string): string {
+  let s = input.trim();
+
+  // Drop truncated trailing string fragment after last complete structure hint
+  s = s.replace(/,\s*"[^"]*$/g, "");
+  s = s.replace(/,\s*$/g, "");
+
+  // Remove trailing commas before } or ]
+  s = s.replace(/,\s*([}\]])/g, "$1");
+
+  // Balance braces/brackets if response was cut off
+  const stack: string[] = [];
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]!;
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch === "\\") {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      continue;
+    }
+    if (ch === "{" || ch === "[") stack.push(ch === "{" ? "}" : "]");
+    if (ch === "}" || ch === "]") {
+      if (stack.length && stack[stack.length - 1] === ch) stack.pop();
+    }
+  }
+  if (inString) s += '"';
+  s = s.replace(/,\s*$/g, "");
+  while (stack.length) s += stack.pop();
+
+  // One more trailing-comma pass after closing
+  s = s.replace(/,\s*([}\]])/g, "$1");
+  return s;
+}
+
+function tryParseJson(text: string): unknown {
+  return JSON.parse(text);
+}
+
+/**
+ * Estrae e ripara JSON dalla risposta modello.
+ * Gestisce markdown fences, virgole finali e risposte troncate.
+ */
 export function extractJsonObject(raw: string): unknown {
-  const trimmed = raw.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const body = fenced?.[1]?.trim() ?? trimmed;
-  const start = body.indexOf("{");
-  const end = body.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("JSON non trovato nella risposta AI.");
-  return JSON.parse(body.slice(start, end + 1));
+  const body = stripBomAndFences(raw);
+  const candidates = [body, repairJsonText(body)];
+
+  // Also try cutting at last complete-looking closing brace after repair
+  const repaired = repairJsonText(body);
+  const lastBrace = repaired.lastIndexOf("}");
+  if (lastBrace > 0) {
+    candidates.push(repairJsonText(repaired.slice(0, lastBrace + 1)));
+  }
+
+  let lastError: unknown;
+  for (const candidate of candidates) {
+    try {
+      return tryParseJson(candidate);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  const detail =
+    lastError instanceof Error ? lastError.message : "JSON non valido";
+  throw new Error(
+    `Impossibile leggere il JSON generato dal modello (${detail}). Riprova.`,
+  );
 }
 
 function normalizeDocType(raw: unknown): SchemaDocType {

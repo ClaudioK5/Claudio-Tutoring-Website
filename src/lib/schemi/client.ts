@@ -194,7 +194,13 @@ export async function requestSchemaGeneration(input: {
       error?: string;
     };
     if (!res.ok || !data.document || !data.documentId || !data.html) {
-      throw new Error(data.error || "Generazione non riuscita.");
+      const raw = data.error || "Generazione non riuscita.";
+      if (/JSON|Unexpected|Expected ','|position \d+/i.test(raw)) {
+        throw new Error(
+          "La generazione del contenuto è risultata incompleta. Riprova: di solito al secondo tentativo funziona.",
+        );
+      }
+      throw new Error(raw);
     }
     return {
       document: data.document,
