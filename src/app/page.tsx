@@ -7,6 +7,7 @@ import { ExperienceValue } from "@/components/ExperienceValue";
 import { SelectedTutors } from "@/components/SelectedTutors";
 import { HowItWorks } from "@/components/HowItWorks";
 import { RipassoTeaser } from "@/components/RipassoTeaser";
+import { SchemiTeaser } from "@/components/SchemiTeaser";
 import { EserciziariPreview } from "@/components/EserciziariPreview";
 import { Results } from "@/components/Results";
 import { Testimonials } from "@/components/Testimonials";
@@ -31,6 +32,7 @@ export default function HomePage() {
         <SelectedTutors />
         <HowItWorks />
         <RipassoTeaser />
+        <SchemiTeaser />
         <EserciziariPreview />
         <Results />
         <Testimonials />

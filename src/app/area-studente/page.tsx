@@ -6,6 +6,7 @@ import { Navbar } from "@/components/Navbar";
 import { AreaStudenteDashboard } from "@/components/platform/AreaStudenteDashboard";
 import { isPlatformDbConfigured } from "@/lib/platform/db";
 import { getPlatformUserById, listQuizGenerations } from "@/lib/platform/users";
+import { listSchemaDocuments } from "@/lib/schemi/store";
 
 export const metadata: Metadata = {
   title: "Area Studente",
@@ -38,13 +39,16 @@ export default async function AreaStudentePage() {
     redirect("/accedi?callbackUrl=%2Farea-studente");
   }
 
-  const quizzes = await listQuizGenerations(user.id, 15);
+  const [quizzes, schemi] = await Promise.all([
+    listQuizGenerations(user.id, 15),
+    listSchemaDocuments(user.id, 30),
+  ]);
 
   return (
     <>
       <Navbar />
       <main className="flex-1">
-        <AreaStudenteDashboard user={user} quizzes={quizzes} />
+        <AreaStudenteDashboard user={user} quizzes={quizzes} schemi={schemi} />
       </main>
       <Footer />
     </>

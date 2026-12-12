@@ -108,7 +108,8 @@ export const STATS = {
 export const NAV_LINKS = [
   { href: "/#subjects", label: "Materie" },
   { href: "/eserciziari", label: "Eserciziari" },
-  { href: "/ripasso-interattivo", label: "Quiz AI" },
+  { href: "/ripasso-interattivo", label: "Quiz" },
+  { href: "/schemi-e-formulari", label: "Schemi e Formulari" },
   { href: "/#how-it-works", label: "Come funziona" },
   { href: "/#pricing", label: "Prezzi" },
 ] as const;

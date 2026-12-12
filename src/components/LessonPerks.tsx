@@ -8,19 +8,19 @@ type Feature =
 
 const TRADITIONAL: Feature[] = [
   { label: "Lezioni online 1:1", state: "yes" },
-  { label: "Quiz AI illimitati", state: "no" },
+  { label: "Quiz illimitati", state: "no" },
   { label: "Accesso all'intero catalogo di eserciziari", state: "no" },
   { label: "Eserciziari creati su misura", state: "no" },
-  { label: "Simulazioni d'esame AI", state: "no" },
+  { label: "Generatore di schemi e formulari personalizzati", state: "no" },
   { label: "Area Studente personale", state: "no" },
 ];
 
 const CLAUDIO: Feature[] = [
   { label: "Lezioni online 1:1", state: "yes" },
-  { label: "Quiz AI illimitati", state: "yes" },
+  { label: "Quiz illimitati", state: "yes" },
   { label: "Accesso all'intero catalogo di eserciziari", state: "yes" },
   { label: "Eserciziari creati su misura", state: "yes" },
-  { label: "Simulazioni d'esame AI", state: "soon" },
+  { label: "Generatore di schemi e formulari personalizzati", state: "yes" },
   { label: "Area Studente personale", state: "yes" },
 ];
 

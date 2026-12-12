@@ -2,13 +2,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { AiPackagesGrid } from "./AiPackagesGrid";
 import { RedeemCodeForm } from "./RedeemCodeForm";
+import { SchemiHistory } from "./SchemiHistory";
 import { SignOutButton } from "./SignOutButton";
 import type { PlatformUser, QuizGenerationRow } from "@/lib/platform/types";
 import { isStudent, totalQuizCredits } from "@/lib/platform/types";
+import type { SchemaDocumentRow } from "@/lib/schemi/types";
 
 type Props = {
   user: PlatformUser;
   quizzes: QuizGenerationRow[];
+  schemi: SchemaDocumentRow[];
 };
 
 function formatDate(iso: string) {
@@ -29,7 +32,7 @@ function firstName(user: PlatformUser) {
   return user.name?.split(" ")[0] || "studente";
 }
 
-export function AreaStudenteDashboard({ user, quizzes }: Props) {
+export function AreaStudenteDashboard({ user, quizzes, schemi }: Props) {
   const student = isStudent(user);
   const credits = totalQuizCredits(user);
   const avgScore =
@@ -67,8 +70,8 @@ export function AreaStudenteDashboard({ user, quizzes }: Props) {
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-[#b7c3e0] sm:text-lg">
                 {student
-                  ? "Il tuo atelier di preparazione: quiz illimitati, eserciziari e strumenti inclusi nelle lezioni."
-                  : "Il tuo spazio di preparazione agli esami. Genera quiz, gestisci i crediti e sblocca l’accesso studente."}
+                  ? "Il tuo atelier di preparazione: quiz, schemi, eserciziari e strumenti inclusi nelle lezioni."
+                  : "Il tuo spazio di preparazione agli esami. Genera quiz e schemi, gestisci i crediti e sblocca l’accesso studente."}
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -86,6 +89,9 @@ export function AreaStudenteDashboard({ user, quizzes }: Props) {
               <div className="mt-9 flex flex-wrap gap-3">
                 <Link href="/ripasso-interattivo" className="ripasso-btn-primary no-underline">
                   Genera un quiz
+                </Link>
+                <Link href="/schemi-e-formulari" className="ripasso-btn-secondary no-underline">
+                  Crea uno schema
                 </Link>
                 <Link href="/eserciziari" className="ripasso-btn-secondary no-underline">
                   Sfoglia eserciziari
@@ -165,8 +171,7 @@ export function AreaStudenteDashboard({ user, quizzes }: Props) {
 
               {student && (
                 <p className="mt-6 border-t border-white/10 pt-5 text-sm leading-relaxed text-[#c5d0ea]">
-                  Quiz AI, eserciziari e — a breve — simulazioni: tutto incluso, senza costi
-                  aggiuntivi.
+                  Quiz, schemi e formulari, eserciziari: tutto incluso, senza costi aggiuntivi.
                 </p>
               )}
             </div>
@@ -196,20 +201,32 @@ export function AreaStudenteDashboard({ user, quizzes }: Props) {
         <div className="grid gap-4 md:grid-cols-3">
           <ToolTile
             href="/ripasso-interattivo"
-            eyebrow="Quiz AI"
+            eyebrow="Quiz"
             title="Ripasso interattivo"
             body={
               student
                 ? "Genera quiz illimitati dal tuo materiale, quando vuoi."
                 : "Carica le dispense e ricevi un quiz mirato in pochi minuti."
             }
-            cta="Apri Quiz AI"
+            cta="Apri Quiz"
             delay="as-enter-delay-3"
             featured
           />
           <ToolTile
-            href="/eserciziari"
+            href="/schemi-e-formulari"
             eyebrow="PDF"
+            title="Schemi e Formulari"
+            body={
+              student
+                ? "Trasforma i tuoi appunti in PDF stampabili, inclusi nelle lezioni."
+                : "Genera formulari e schemi personalizzati dal tuo materiale."
+            }
+            cta="Crea documento"
+            delay="as-enter-delay-4"
+          />
+          <ToolTile
+            href="/eserciziari"
+            eyebrow="Catalogo"
             title="Eserciziari"
             body={
               student
@@ -217,19 +234,12 @@ export function AreaStudenteDashboard({ user, quizzes }: Props) {
                 : "Esercizi a difficoltà crescente con soluzioni passo dopo passo."
             }
             cta={student ? "Scarica incluso" : "Vai al catalogo"}
-            delay="as-enter-delay-4"
-          />
-          <ToolTile
-            href="#pacchetti"
-            eyebrow="Presto"
-            title="Simulazioni d’esame"
-            body="Prove complete in stile esame. In arrivo nella tua area."
-            cta="Scopri i pacchetti"
             delay="as-enter-delay-5"
-            muted
           />
         </div>
       </section>
+
+      <SchemiHistory initial={schemi} />
 
       {/* History */}
       <section className="container-page py-8 sm:py-10">

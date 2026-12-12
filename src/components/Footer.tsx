@@ -4,7 +4,8 @@ import { BookingButton } from "./BookingButton";
 const footerLinks = [
   { href: "/#subjects", label: "Materie" },
   { href: "/eserciziari", label: "Eserciziari" },
-  { href: "/ripasso-interattivo", label: "Quiz AI" },
+  { href: "/ripasso-interattivo", label: "Quiz" },
+  { href: "/schemi-e-formulari", label: "Schemi e Formulari" },
   { href: "/area-studente", label: "Area Studente" },
   { href: "/#con-le-lezioni", label: "Con le lezioni" },
   { href: "/#pricing", label: "Prezzi" },
