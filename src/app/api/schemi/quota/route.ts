@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { isPlatformDbConfigured } from "@/lib/platform/db";
 import { getPlatformUserById } from "@/lib/platform/users";
-import { schemiLifetimeLimit } from "@/lib/schemi/limits";
 import { countSchemaDocuments } from "@/lib/schemi/store";
 
 export const runtime = "nodejs";
@@ -23,13 +22,12 @@ export async function GET() {
     }
 
     const used = await countSchemaDocuments(user.id);
-    const limit = schemiLifetimeLimit(user.accessLevel);
-    const remaining = Math.max(0, limit - used);
 
     return NextResponse.json({
       used,
-      limit,
-      remaining,
+      limit: null,
+      remaining: null,
+      unlimited: true,
       accessLevel: user.accessLevel,
     });
   } catch (err) {

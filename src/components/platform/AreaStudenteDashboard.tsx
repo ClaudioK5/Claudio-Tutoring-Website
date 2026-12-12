@@ -6,10 +6,6 @@ import { SchemiHistory } from "./SchemiHistory";
 import { SignOutButton } from "./SignOutButton";
 import type { PlatformUser, QuizGenerationRow } from "@/lib/platform/types";
 import { isStudent, totalQuizCredits } from "@/lib/platform/types";
-import {
-  SCHEMI_FREE_STANDARD_LIMIT,
-  SCHEMI_STUDENT_LIFETIME_LIMIT,
-} from "@/lib/schemi/limits";
 import type { SchemaDocumentRow } from "@/lib/schemi/types";
 
 type Props = {
@@ -222,8 +218,8 @@ export function AreaStudenteDashboard({ user, quizzes, schemi }: Props) {
             title="Schemi e Formulari"
             body={
               student
-                ? `PDF stampabili dal tuo materiale · ${Math.max(0, SCHEMI_STUDENT_LIFETIME_LIMIT - schemi.length)} di ${SCHEMI_STUDENT_LIFETIME_LIMIT} formulari rimasti.`
-                : `Demo: fino a ${SCHEMI_FREE_STANDARD_LIMIT} formulari. Attiva studente per ${SCHEMI_STUDENT_LIFETIME_LIMIT}.`
+                ? "PDF stampabili dal tuo materiale — generazioni illimitate."
+                : "Crea formulari dal tuo materiale. Accedi con Google per salvare i PDF."
             }
             cta="Crea documento"
             delay="as-enter-delay-4"

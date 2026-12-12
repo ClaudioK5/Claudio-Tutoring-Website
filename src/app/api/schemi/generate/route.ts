@@ -12,10 +12,9 @@ import {
   SCHEMI_DOCS_PREFIX,
   SCHEMI_MAX_FILES,
   SCHEMI_R2_PREFIX,
-  schemiLifetimeLimit,
 } from "@/lib/schemi/limits";
 import { generateFormularioWithOpenAI } from "@/lib/schemi/openai";
-import { countSchemaDocuments, saveSchemaDocument } from "@/lib/schemi/store";
+import { saveSchemaDocument } from "@/lib/schemi/store";
 import type {
   SchemaConfig,
   SchemaDepth,
@@ -114,19 +113,6 @@ export async function POST(request: Request) {
         await send({
           type: "error",
           error: "Profilo non trovato. Accedi di nuovo con Google.",
-        });
-        return;
-      }
-
-      const used = await countSchemaDocuments(platformUser.id);
-      const limit = schemiLifetimeLimit(platformUser.accessLevel);
-      if (used >= limit) {
-        const isStudent = platformUser.accessLevel === "student";
-        await send({
-          type: "error",
-          error: isStudent
-            ? `Hai raggiunto il limite di ${limit} formulari (lifetime). I documenti già creati restano scaricabili dall'Area Studente.`
-            : `Hai raggiunto il limite demo di ${limit} formulari. Attiva l'accesso studente dalle lezioni ClaudioTutoring per ottenerne fino a ${schemiLifetimeLimit("student")}.`,
         });
         return;
       }
