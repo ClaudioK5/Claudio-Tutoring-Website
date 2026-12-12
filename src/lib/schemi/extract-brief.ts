@@ -7,6 +7,31 @@ import { extractJsonObject } from "./validate";
 const DEEPSEEK_BASE = "https://api.deepseek.com";
 const MODEL = "deepseek-flash";
 
+/** Hard floors so a Fisica-2-style course cannot collapse to 4 formulas. */
+const DEPTH_BUDGET: Record<
+  SchemaConfig["depth"],
+  { minFormulas: number; targetFormulas: string; preferPages: 1 | 2; maxSections: number }
+> = {
+  compatto: {
+    minFormulas: 12,
+    targetFormulas: "12–20",
+    preferPages: 1,
+    maxSections: 8,
+  },
+  equilibrato: {
+    minFormulas: 22,
+    targetFormulas: "22–35",
+    preferPages: 2,
+    maxSections: 12,
+  },
+  dettagliato: {
+    minFormulas: 30,
+    targetFormulas: "30–45",
+    preferPages: 2,
+    maxSections: 14,
+  },
+};
+
 export type FormulaBriefItem = {
   title: string;
   /** Prefer Unicode math or plain latex without needing double-escape drama */
@@ -45,43 +70,68 @@ function getApiKey(): string {
   return key;
 }
 
-function depthHint(depth: SchemaConfig["depth"]): string {
-  if (depth === "compatto") {
-    return "ESSENZIALE: 8–15 formule, preferisci pageTarget=1.";
-  }
-  if (depth === "dettagliato") {
-    return "COMPLETO: 25–40 formule, pageTarget=1 o 2 (mai oltre).";
-  }
-  return "EQUILIBRATO: 15–25 formule, pageTarget=1 se basta altrimenti 2.";
+function countFormulas(brief: FormulaBrief): number {
+  return brief.sections.reduce((n, s) => n + s.formulas.length, 0);
 }
 
-function buildExtractPrompt(config: SchemaConfig, fileNames: string[]): string {
+function depthHint(depth: SchemaConfig["depth"]): string {
+  const b = DEPTH_BUDGET[depth];
+  return `${depth.toUpperCase()}: target ${b.targetFormulas} formule, minimo assoluto ${b.minFormulas}, pageTarget preferito ${b.preferPages} (mai oltre 2).`;
+}
+
+function buildExtractPrompt(
+  config: SchemaConfig,
+  fileNames: string[],
+  opts?: { expand?: boolean },
+): string {
+  const budget = DEPTH_BUDGET[config.depth];
   const topics =
     config.topics.length > 0
-      ? `Focus argomenti: ${config.topics.join(", ")}.`
-      : "Seleziona i macro-argomenti centrali del materiale.";
+      ? `Focus argomenti (NON limitarti solo a questi se il materiale ne ha altri essenziali): ${config.topics.join(", ")}.`
+      : "Nessun topic scelto: mappa TUTTO il corso/capitoli del materiale (syllabus completo d'esame).";
 
-  return `Sei un docente universitario. Analizza il materiale (${fileNames.join(", ") || "conoscenza STEM"}) e prepara un BRIEF COMPATTO per un formulario d'esame stampabile (cheat sheet).
+  const expandBlock = opts?.expand
+    ? `
+RETRY — IL BRIEF PRECEDENTE ERA TROPPO POVERO.
+Devi ESPANDERE drasticamente: più sezioni, più formule d'esame.
+Copri ogni macro-argomento del materiale (es. per Fisica 2: elettrostatica, dielettrici, magnetostatica, induzione, Maxwell, circuiti AC, onde EM, ottica…).
+NON ripetere solo Coulomb/potenziale. Minimo ${budget.minFormulas} formule.`
+    : "";
+
+  return `Sei un docente universitario. Analizza il materiale (${fileNames.join(", ") || "conoscenza STEM"}) e prepara un BRIEF COMPLETO per un FORMULARIO D'ESAME stampabile (cheat sheet denso).
 
 Materia hint: ${config.subject || "rileva dal materiale"}
 Tipo: ${config.docType}
 ${depthHint(config.depth)}
 ${topics}
+${expandBlock}
 
-OBIETTIVO DEL BRIEF:
-Elenca SOLO ciò che deve finire in un formulario 1–2 pagine A4.
-Priorità: formule utili agli esercizi, casi particolari importanti, condizioni essenziali, costanti/unità se servono.
+OBIETTIVO:
+Elenca TUTTE le formule necessarie per affrontare esercizi/esame su quel materiale, in densità da cheat sheet 1–2 pagine A4.
+Deve essere un formulario USABILE in prova, non un teaser di 3–4 formule.
 
-ESCLUDI: dimostrazioni, esempi lunghi, teoria discorsiva, duplicati, prerequisiti non centrali.
+COPERTURA OBBLIGATORIA:
+- Percorri il materiale dall'inizio alla fine (o tutti i capitoli principali).
+- Una sezione per ogni macro-argomento d'esame (tipicamente 5–12 sezioni).
+- Includi: leggi fondamentali, forme locali/integrali, casi particolari utili, condizioni di validità brevi, costanti/unità se servono.
+- Se il PDF è enorme, PRIORITIZZA densità e completezza del formulario — NON fermarti al primo capitolo.
 
-Per ogni formula: titolo descrittivo breve + formula (Unicode preferito: ∇ ∂ ∫ ∑ π ε₀ × ·, oppure LaTeX semplice) + conditions solo se necessarie.
+MINIMI HARD (non negoziabili):
+- Almeno ${budget.minFormulas} formule (campo "formulas").
+- Target ${budget.targetFormulas}.
+- Almeno 4 sezioni con formule (salvo materiale davvero monotematico).
+- pageTarget = ${budget.preferPages} se superi ~18 formule, altrimenti 1 (mai >2).
+
+ESCLUDI: dimostrazioni, esempi lunghi, teoria discorsiva, duplicati, prerequisiti banali.
+
+Per ogni formula: titolo descrittivo breve + formula (Unicode preferito: ∇ ∂ ∫ ∑ π ε₀ μ₀ × · ∨, oppure LaTeX semplice) + conditions solo se necessarie.
 
 Restituisci SOLO JSON:
 {
   "title": "Formulario di …",
   "subject": "…",
   "topics": ["…"],
-  "pageTarget": 1,
+  "pageTarget": ${budget.preferPages},
   "sections": [
     {
       "title": "…",
@@ -102,6 +152,7 @@ function normalizeBrief(raw: unknown, config: SchemaConfig): FormulaBrief {
   if (!raw || typeof raw !== "object") {
     throw new Error("Brief DeepSeek non valido.");
   }
+  const budget = DEPTH_BUDGET[config.depth];
   const o = raw as Record<string, unknown>;
   const sectionsRaw = Array.isArray(o.sections) ? o.sections : [];
   const sections: FormulaBriefSection[] = [];
@@ -182,9 +233,16 @@ function normalizeBrief(raw: unknown, config: SchemaConfig): FormulaBrief {
     throw new Error("DeepSeek non ha estratto sezioni utili. Riprova.");
   }
 
-  const pageTarget = Number(o.pageTarget) === 2 ? 2 : 1;
+  const trimmed = sections.slice(0, budget.maxSections);
+  const formulaCount = trimmed.reduce((n, s) => n + s.formulas.length, 0);
+  let pageTarget: 1 | 2 =
+    Number(o.pageTarget) === 2 || formulaCount >= 18 || budget.preferPages === 2
+      ? 2
+      : 1;
+  if (formulaCount < 14 && budget.preferPages === 1) pageTarget = 1;
+
   const topics = Array.isArray(o.topics)
-    ? o.topics.map((t) => String(t).trim()).filter(Boolean).slice(0, 12)
+    ? o.topics.map((t) => String(t).trim()).filter(Boolean).slice(0, 16)
     : config.topics;
 
   return {
@@ -194,8 +252,23 @@ function normalizeBrief(raw: unknown, config: SchemaConfig): FormulaBrief {
     subject: String(o.subject ?? "").trim() || config.subject || "Materia",
     topics,
     pageTarget,
-    sections: sections.slice(0, 8),
+    sections: trimmed,
   };
+}
+
+function assertBriefDensity(brief: FormulaBrief, config: SchemaConfig): void {
+  const budget = DEPTH_BUDGET[config.depth];
+  const n = countFormulas(brief);
+  if (n < budget.minFormulas) {
+    throw new Error(
+      `Brief troppo povero: ${n} formule (minimo ${budget.minFormulas}).`,
+    );
+  }
+  if (brief.sections.length < 3 && n < budget.minFormulas + 5) {
+    throw new Error(
+      `Brief troppo monotematico: ${brief.sections.length} sezioni / ${n} formule.`,
+    );
+  }
 }
 
 async function deepSeekChatJson(input: {
@@ -204,11 +277,12 @@ async function deepSeekChatJson(input: {
     { type: "file"; file_id: string } | { type: "text"; text: string }
   >;
   maxTokens?: number;
+  temperature?: number;
 }): Promise<unknown> {
   const key = getApiKey();
   const body: Record<string, unknown> = {
     model: MODEL,
-    temperature: 0.2,
+    temperature: input.temperature ?? 0.2,
     max_tokens: input.maxTokens ?? 4000,
     response_format: { type: "json_object" },
     messages: [
@@ -282,13 +356,13 @@ export async function analyzeTopicsWithDeepSeek(input: {
   const fileIds = await uploadSourceFiles(input.files.slice(0, 2));
   const raw = await deepSeekChatJson({
     system:
-      "Estrai materia universitaria e max 10 argomenti per un formulario. Solo JSON.",
-    maxTokens: 800,
+      "Estrai materia universitaria e max 12 argomenti d'esame per un formulario completo. Solo JSON.",
+    maxTokens: 1000,
     userParts: [
       ...fileIds.map((file_id) => ({ type: "file" as const, file_id })),
       {
         type: "text",
-        text: 'Analizza il materiale e restituisci JSON: {"subject":"...","topics":["..."]}',
+        text: 'Analizza il materiale e restituisci JSON con TUTTI i macro-argomenti del corso: {"subject":"...","topics":["..."]}',
       },
     ],
   });
@@ -298,13 +372,13 @@ export async function analyzeTopicsWithDeepSeek(input: {
   return {
     subject: typeof o.subject === "string" ? o.subject.trim() : "",
     topics: Array.isArray(o.topics)
-      ? o.topics.map((t) => String(t).trim()).filter(Boolean).slice(0, 10)
+      ? o.topics.map((t) => String(t).trim()).filter(Boolean).slice(0, 12)
       : [],
   };
 }
 
 /**
- * DeepSeek scans source material and returns a compact formula brief
+ * DeepSeek scans source material and returns a dense exam-ready formula brief
  * for OpenAI Code Interpreter (no need to send the full PDF to OpenAI).
  */
 export async function extractFormulaBriefWithDeepSeek(input: {
@@ -312,36 +386,69 @@ export async function extractFormulaBriefWithDeepSeek(input: {
   files: { buffer: Buffer; fileName: string; contentType: string }[];
 }): Promise<FormulaBrief> {
   const fileIds = await uploadSourceFiles(input.files);
-  const prompt = buildExtractPrompt(
-    input.config,
-    input.files.map((f) => f.fileName),
-  );
+  const fileNames = input.files.map((f) => f.fileName);
 
-  const contentParts: Array<
+  const baseParts: Array<
     { type: "file"; file_id: string } | { type: "text"; text: string }
   > = [
     ...fileIds.map((file_id) => ({ type: "file" as const, file_id })),
-    { type: "text" as const, text: prompt },
   ];
 
   if (fileIds.length === 0) {
-    contentParts.unshift({
+    baseParts.push({
       type: "text",
-      text: `Nessun file: costruisci un brief standard universitario su «${input.config.subject || "STEM"}».`,
+      text: `Nessun file: costruisci un brief d'esame completo su «${input.config.subject || "STEM"}» con tutte le formule tipiche del corso.`,
     });
   }
 
-  try {
+  const system =
+    "Estrattore di formulari d'esame. JSON denso e completo (tutte le formule necessarie). Niente markdown. Non fermarti al primo capitolo.";
+
+  async function runOnce(expand: boolean): Promise<FormulaBrief> {
     const raw = await deepSeekChatJson({
-      system:
-        "Estrattore di formulari. Solo JSON compatto per un cheat sheet 1–2 pagine. Niente markdown.",
-      userParts: contentParts,
-      maxTokens: 6000,
+      system,
+      temperature: expand ? 0.35 : 0.25,
+      maxTokens: 12000,
+      userParts: [
+        ...baseParts,
+        {
+          type: "text",
+          text: buildExtractPrompt(input.config, fileNames, { expand }),
+        },
+      ],
     });
     return normalizeBrief(raw, input.config);
+  }
+
+  try {
+    let brief = await runOnce(false);
+    try {
+      assertBriefDensity(brief, input.config);
+    } catch (densityErr) {
+      console.warn(
+        "[schemi/extract-brief] sparse brief, retry expand",
+        densityErr instanceof Error ? densityErr.message : densityErr,
+        { formulas: countFormulas(brief), sections: brief.sections.length },
+      );
+      brief = await runOnce(true);
+      assertBriefDensity(brief, input.config);
+    }
+
+    console.info("[schemi/brief density]", {
+      formulas: countFormulas(brief),
+      sections: brief.sections.length,
+      pageTarget: brief.pageTarget,
+      depth: input.config.depth,
+    });
+    return brief;
   } catch (err) {
-    console.error("[schemi/extract-brief] parse failed", err);
-    if (err instanceof Error && /DeepSeek fallito|risposta vuota/i.test(err.message)) {
+    console.error("[schemi/extract-brief] failed", err);
+    if (
+      err instanceof Error &&
+      (/DeepSeek fallito|risposta vuota|troppo povero|troppo monotematico/i.test(
+        err.message,
+      ))
+    ) {
       throw err;
     }
     throw new Error(
