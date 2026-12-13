@@ -34,6 +34,7 @@ export function SchemiApp() {
   const [status, setStatus] = useState("Preparazione…");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const [document, setDocument] = useState<SchemaDocument | null>(null);
   const [documentId, setDocumentId] = useState<string | null>(null);
@@ -56,18 +57,22 @@ export function SchemiApp() {
       return;
     }
     setBusy(true);
+    setUploadProgress(0);
     setStatus("Carico il materiale…");
     try {
       const result = await stageSchemiMaterial({
         files,
         onStatus: setStatus,
+        onProgress: setUploadProgress,
       });
+      setUploadProgress(100);
       setStaged(result.r2Keys);
       setStep("config");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload non riuscito.");
     } finally {
       setBusy(false);
+      setUploadProgress(null);
     }
   }
 
@@ -128,6 +133,7 @@ export function SchemiApp() {
           onContinue={continueFromLanding}
           continuing={busy}
           status={status}
+          uploadProgress={uploadProgress}
           error={error}
         />
       )}

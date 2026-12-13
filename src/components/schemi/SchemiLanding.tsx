@@ -15,6 +15,7 @@ type Props = {
   onContinue: () => void;
   continuing: boolean;
   status: string;
+  uploadProgress?: number | null;
   error: string | null;
 };
 
@@ -24,6 +25,7 @@ export function SchemiLanding({
   onContinue,
   continuing,
   status,
+  uploadProgress = null,
   error,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -155,7 +157,8 @@ export function SchemiLanding({
               </div>
               <button
                 type="button"
-                className="text-xs font-semibold text-[#6EE7B7] hover:underline"
+                className="text-xs font-semibold text-[#6EE7B7] hover:underline disabled:opacity-40"
+                disabled={continuing}
                 onClick={() => removeFile(i)}
               >
                 Rimuovi
@@ -171,6 +174,31 @@ export function SchemiLanding({
         </p>
       )}
 
+      {continuing && (
+        <div
+          className="schemi-card mt-6 px-5 py-5 text-center"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="schemi-spinner mx-auto" aria-hidden />
+          <p className="mt-4 text-sm font-semibold text-[#F1F5F3]">{status}</p>
+          {uploadProgress != null && (
+            <>
+              <div className="schemi-progress mt-4">
+                <span style={{ width: `${Math.max(2, uploadProgress)}%` }} />
+              </div>
+              <p className="mt-2 text-xs font-medium text-[#6EE7B7]">
+                {uploadProgress}%
+              </p>
+            </>
+          )}
+          <p className="mt-3 text-xs leading-relaxed text-[#A6C4BA]">
+            File grandi possono richiedere 1–2 minuti. Non chiudere questa
+            pagina: l&apos;upload è in corso.
+          </p>
+        </div>
+      )}
+
       <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <button
           type="button"
@@ -178,7 +206,11 @@ export function SchemiLanding({
           disabled={continuing}
           onClick={onContinue}
         >
-          {continuing ? status : files.length > 0 ? "Continua" : "Continua senza file"}
+          {continuing
+            ? "Caricamento…"
+            : files.length > 0
+              ? "Continua"
+              : "Continua senza file"}
         </button>
         <p className="text-center text-xs text-[#A6C4BA]">
           Incluso per gli studenti ClaudioTutoring · senza abbonamento extra

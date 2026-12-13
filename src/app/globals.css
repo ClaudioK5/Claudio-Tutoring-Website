@@ -987,6 +987,22 @@ h4 {
   animation: schemi-spin 0.85s linear infinite;
 }
 
+.schemi-progress {
+  height: 0.45rem;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgba(110, 231, 183, 0.12);
+}
+
+.schemi-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #087f5b, #6ee7b7);
+  transition: width 180ms ease;
+}
+
 .schemi-enter {
   animation: schemi-enter 420ms ease both;
 }

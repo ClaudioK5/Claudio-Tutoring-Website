@@ -35,7 +35,32 @@ async function stageViaServer(files: File[]): Promise<StagedFile[]> {
   return data.files;
 }
 
-async function stageViaDirectR2(files: File[]): Promise<StagedFile[]> {
+function putFileWithProgress(
+  uploadUrl: string,
+  file: File,
+  onFileProgress: (loaded: number, total: number) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", uploadUrl);
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable) onFileProgress(ev.loaded, ev.total);
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new Error(`Upload diretto fallito (${xhr.status}).`));
+    };
+    xhr.onerror = () => reject(new Error("Upload diretto interrotto."));
+    xhr.onabort = () => reject(new Error("Upload annullato."));
+    // No Content-Type — R2 URL is signed without it.
+    xhr.send(file);
+  });
+}
+
+async function stageViaDirectR2(
+  files: File[],
+  onProgress?: (percent: number) => void,
+): Promise<StagedFile[]> {
   const res = await fetch("/api/schemi/presign", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -51,17 +76,21 @@ async function stageViaDirectR2(files: File[]): Promise<StagedFile[]> {
     throw new Error(data.error || "Impossibile preparare l'upload diretto.");
   }
 
+  const grandTotal = totalBytes(files) || 1;
+  let completedBefore = 0;
+
   for (let i = 0; i < files.length; i++) {
     const file = files[i]!;
     const upload = data.uploads[i]!;
-    // No Content-Type header — R2 URL is signed without it.
-    const putRes = await fetch(upload.uploadUrl, {
-      method: "PUT",
-      body: file,
+    await putFileWithProgress(upload.uploadUrl, file, (loaded, total) => {
+      const overall = completedBefore + loaded;
+      const denom = grandTotal || total || 1;
+      onProgress?.(Math.min(99, Math.round((100 * overall) / denom)));
     });
-    if (!putRes.ok) {
-      throw new Error(`Upload diretto fallito per «${file.name}» (${putRes.status}).`);
-    }
+    completedBefore += file.size || 0;
+    onProgress?.(
+      Math.min(100, Math.round((100 * completedBefore) / grandTotal)),
+    );
   }
 
   return data.uploads.map((u) => ({
@@ -78,6 +107,7 @@ function totalBytes(files: File[]): number {
 async function stageFiles(
   files: File[],
   onStatus: (msg: string) => void,
+  onProgress?: (percent: number) => void,
 ): Promise<StagedFile[]> {
   if (files.length > SCHEMI_MAX_FILES) {
     throw new Error(`Massimo ${SCHEMI_MAX_FILES} file per sessione.`);
@@ -90,11 +120,13 @@ async function stageFiles(
   if (preferDirect) {
     onStatus(
       files.length === 1
-        ? "Carico il file grande direttamente…"
-        : "Carico i file grandi direttamente…",
+        ? "Carico il file grande…"
+        : "Carico i file grandi…",
     );
     try {
-      return await stageViaDirectR2(files);
+      const staged = await stageViaDirectR2(files, onProgress);
+      onProgress?.(100);
+      return staged;
     } catch (directErr) {
       onStatus("Riprovo tramite server…");
       try {
@@ -109,8 +141,8 @@ async function stageFiles(
 
   onStatus(
     files.length === 1
-      ? "Carico il materiale in modo sicuro…"
-      : `Carico ${files.length} file in modo sicuro…`,
+      ? "Carico il materiale…"
+      : `Carico ${files.length} file…`,
   );
   try {
     return await stageViaServer(files);
@@ -125,7 +157,9 @@ async function stageFiles(
         : "Provo upload diretto…",
     );
     try {
-      return await stageViaDirectR2(files);
+      const staged = await stageViaDirectR2(files, onProgress);
+      onProgress?.(100);
+      return staged;
     } catch {
       throw err instanceof Error ? err : new Error("Upload non riuscito.");
     }
@@ -136,9 +170,10 @@ async function stageFiles(
 export async function stageSchemiMaterial(input: {
   files: File[];
   onStatus?: (message: string) => void;
+  onProgress?: (percent: number) => void;
 }): Promise<{ r2Keys: StagedFile[] }> {
   const onStatus = input.onStatus ?? (() => undefined);
-  const r2Keys = await stageFiles(input.files, onStatus);
+  const r2Keys = await stageFiles(input.files, onStatus, input.onProgress);
   return { r2Keys };
 }
 
