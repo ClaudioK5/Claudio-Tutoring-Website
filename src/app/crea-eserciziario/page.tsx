@@ -4,12 +4,12 @@ import { EserciziarioApp } from "@/components/eserciziari-ai/EserciziarioApp";
 import { SITE } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "Crea il tuo eserciziario · AI",
+  title: "Crea il tuo eserciziario",
   description:
     "Genera eserciziari universitari personalizzati con esercizi originali, soluzioni passo per passo e PDF professionali.",
   alternates: { canonical: `${SITE.url}/crea-eserciziario` },
   openGraph: {
-    title: "Crea il tuo eserciziario · AI – ClaudioTutoring",
+    title: "Crea il tuo eserciziario – ClaudioTutoring",
     description:
       "Il tuo esame. I tuoi argomenti. Il tuo eserciziario. PDF stampabili con soluzioni.",
     url: `${SITE.url}/crea-eserciziario`,

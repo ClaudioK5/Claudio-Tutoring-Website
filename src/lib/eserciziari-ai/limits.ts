@@ -1,4 +1,4 @@
-/** Limiti prodotto Crea il tuo eserciziario · AI */
+/** Limiti prodotto Crea il tuo eserciziario (eserciziario personalizzato) */
 
 export const EX_AI_MAX_FILES = 5;
 export const EX_AI_MAX_FILE_BYTES = 100 * 1024 * 1024;

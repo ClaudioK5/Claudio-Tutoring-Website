@@ -43,7 +43,7 @@ export function EserciziarioLanding({
     <div className="exai-enter mx-auto max-w-3xl py-6 text-center sm:py-10">
       <span className="exai-badge">
         <span className="exai-badge-dot" />
-        Crea il tuo eserciziario · AI
+        Crea il tuo eserciziario
       </span>
       <h1 className="mt-6 font-display text-4xl leading-tight !text-[var(--ex-text)] sm:text-5xl">
         Il tuo esame. I tuoi argomenti.{" "}

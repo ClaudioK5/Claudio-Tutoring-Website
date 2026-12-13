@@ -222,8 +222,8 @@ export function AreaStudenteDashboard({
           />
           <ToolTile
             href="/crea-eserciziario"
-            eyebrow="AI"
-            title="Eserciziario AI"
+            eyebrow="Personalizzato"
+            title="Eserciziario personalizzato"
             body={
               student
                 ? "Esercizi originali sul tuo argomento — generazioni illimitate."
