@@ -155,85 +155,103 @@ export async function generateEserciziarioWithOpenAI(input: {
   const uploadMs = Date.now() - tUpload;
   const fileIdsForContainer = [briefId, templateId, mockId];
 
-  const inputContent: OpenAI.Responses.ResponseInputContent[] = [
-    { type: "input_file", file_id: briefId },
-    // High detail so the model can actually see the mock layout/density.
-    { type: "input_file", file_id: mockId, detail: "high" },
-    { type: "input_file", file_id: templateId },
-    {
-      type: "input_text",
-      text: buildEserciziarioUserPrompt({
-        config: input.config,
-        brief: input.brief,
-      }),
-    },
-  ];
-
   progress("Creazione degli esercizi e delle soluzioni…");
   const tModel = Date.now();
-  const models = pickModels();
-  let response: OpenAI.Responses.Response | null = null;
-  let usedModel = models[0]!;
-  let lastError: unknown;
 
-  for (const model of models) {
-    try {
-      usedModel = model;
-      response = await client.responses.create({
-        model,
-        instructions: buildEserciziarioSystemInstructions(),
-        tools: [
-          {
-            type: "code_interpreter",
-            container: {
-              type: "auto",
-              memory_limit: "1g",
-              file_ids: fileIdsForContainer,
+  const runOnce = async (retryReason?: string) => {
+    const inputContent: OpenAI.Responses.ResponseInputContent[] = [
+      { type: "input_file", file_id: briefId },
+      { type: "input_file", file_id: mockId, detail: "high" },
+      { type: "input_file", file_id: templateId },
+      {
+        type: "input_text",
+        text: buildEserciziarioUserPrompt({
+          config: input.config,
+          brief: input.brief,
+          retryReason,
+        }),
+      },
+    ];
+
+    const models = pickModels();
+    let response: OpenAI.Responses.Response | null = null;
+    let usedModel = models[0]!;
+    let lastError: unknown;
+
+    for (const model of models) {
+      try {
+        usedModel = model;
+        response = await client.responses.create({
+          model,
+          instructions: buildEserciziarioSystemInstructions(),
+          tools: [
+            {
+              type: "code_interpreter",
+              container: {
+                type: "auto",
+                memory_limit: "1g",
+                file_ids: fileIdsForContainer,
+              },
             },
-          },
-        ],
-        tool_choice: "required",
-        input: [
-          {
-            type: "message",
-            role: "user",
-            content: inputContent,
-          },
-        ],
-      });
-      break;
-    } catch (err) {
-      lastError = err;
-      const msg = err instanceof Error ? err.message : String(err);
-      console.error("[eserciziari-ai/openai] model failed", model, msg);
-      if (/model|not found|invalid|does not exist|404/i.test(msg)) continue;
-      throw err;
+          ],
+          tool_choice: "required",
+          input: [
+            {
+              type: "message",
+              role: "user",
+              content: inputContent,
+            },
+          ],
+        });
+        break;
+      } catch (err) {
+        lastError = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error("[eserciziari-ai/openai] model failed", model, msg);
+        if (/model|not found|invalid|does not exist|404/i.test(msg)) continue;
+        throw err;
+      }
     }
-  }
 
-  if (!response) {
-    throw new Error(
-      lastError instanceof Error
-        ? `Generazione non disponibile: ${lastError.message}`
-        : "Servizio di generazione non disponibile. Riprova tra poco.",
-    );
+    if (!response) {
+      throw new Error(
+        lastError instanceof Error
+          ? `Generazione non disponibile: ${lastError.message}`
+          : "Servizio di generazione non disponibile. Riprova tra poco.",
+      );
+    }
+
+    const citation = pickPdfCitation(collectCitations(response));
+    if (!citation) {
+      const text = response.output_text?.slice(0, 400) || "";
+      throw new Error(
+        `Non è stato possibile creare il PDF. ${text ? `Dettaglio: ${text}` : "Riprova."}`,
+      );
+    }
+    const tDl = Date.now();
+    const pdf = await downloadContainerPdf(client, citation);
+    return { response, pdf, usedModel, downloadMs: Date.now() - tDl };
+  };
+
+  let { response, pdf, usedModel, downloadMs } = await runOnce();
+  progress("Verifica formato catalogo…");
+  let validation = await validateEserciziarioPdf(pdf, {
+    exerciseCount: input.config.exerciseCount,
+  });
+  if (!validation.ok) {
+    console.warn("[eserciziari-ai/openai] catalog check failed, retrying", validation.error);
+    progress("Ricompongo le formule nel formato della scheda…");
+    const retry = await runOnce(validation.error);
+    response = retry.response;
+    pdf = retry.pdf;
+    usedModel = retry.usedModel;
+    downloadMs += retry.downloadMs;
+    validation = await validateEserciziarioPdf(pdf, {
+      exerciseCount: input.config.exerciseCount,
+    });
   }
   const modelMs = Date.now() - tModel;
 
-  progress("Generazione del PDF…");
-  const tDl = Date.now();
-  const citation = pickPdfCitation(collectCitations(response));
-  if (!citation) {
-    const text = response.output_text?.slice(0, 400) || "";
-    throw new Error(
-      `Non è stato possibile creare il PDF. ${text ? `Dettaglio: ${text}` : "Riprova."}`,
-    );
-  }
-  const pdf = await downloadContainerPdf(client, citation);
-  const downloadMs = Date.now() - tDl;
-
-  progress("Verifica matematica e controllo PDF…");
-  const validation = await validateEserciziarioPdf(pdf);
   if (!validation.ok) {
     throw new Error(validation.error || "PDF non valido.");
   }
