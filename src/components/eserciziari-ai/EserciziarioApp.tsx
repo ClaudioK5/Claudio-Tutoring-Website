@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   downloadEserciziarioPdf,
   requestEserciziarioGeneration,
@@ -28,6 +28,10 @@ const defaultConfig: EserciziarioConfig = {
 
 export function EserciziarioApp() {
   const [step, setStep] = useState<Step>("landing");
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [step]);
   const [files, setFiles] = useState<File[]>([]);
   const [staged, setStaged] = useState<Staged[]>([]);
   const [config, setConfig] = useState<EserciziarioConfig>(defaultConfig);

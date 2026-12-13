@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   analyzeSchemiMaterial,
   requestSchemaGeneration,
@@ -28,6 +28,10 @@ const defaultConfig: SchemaConfig = {
 
 export function SchemiApp() {
   const [step, setStep] = useState<Step>("landing");
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [step]);
   const [files, setFiles] = useState<File[]>([]);
   const [staged, setStaged] = useState<Staged[]>([]);
   const [config, setConfig] = useState<SchemaConfig>(defaultConfig);
