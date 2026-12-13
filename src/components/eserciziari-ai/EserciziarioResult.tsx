@@ -8,7 +8,6 @@ type Props = {
   meta: EserciziarioDocumentMeta;
   documentId: string;
   pageCount: number;
-  isPreview: boolean;
   onDownload: () => void;
   onNew: () => void;
   onEdit: () => void;
@@ -17,7 +16,6 @@ type Props = {
 export function EserciziarioResult({
   meta,
   pageCount,
-  isPreview,
   onDownload,
   onNew,
   onEdit,
@@ -38,22 +36,12 @@ export function EserciziarioResult({
           ? "soluzioni dettagliate"
           : "solo risultati"}
       </p>
-      {isPreview && (
-        <p className="mx-auto mt-3 max-w-md text-xs text-[var(--ex-bright)]">
-          Preview gratuita. Con l&apos;accesso studente puoi generare
-          eserciziari completi ogni mese.
-        </p>
-      )}
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <button type="button" className="exai-btn-primary" onClick={onDownload}>
           Scarica PDF
         </button>
-        <button
-          type="button"
-          className="exai-btn-ghost"
-          onClick={onEdit}
-        >
+        <button type="button" className="exai-btn-ghost" onClick={onEdit}>
           Modifica impostazioni
         </button>
         <button type="button" className="exai-btn-ghost" onClick={onNew}>

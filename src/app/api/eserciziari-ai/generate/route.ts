@@ -12,7 +12,6 @@ import { extractExerciseBriefWithDeepSeek } from "@/lib/eserciziari-ai/extract-b
 import {
   EX_AI_DOCS_PREFIX,
   EX_AI_MAX_FILES,
-  EX_AI_PREVIEW_EXERCISES,
   EX_AI_R2_PREFIX,
 } from "@/lib/eserciziari-ai/limits";
 import { generateEserciziarioWithOpenAI } from "@/lib/eserciziari-ai/openai";
@@ -28,7 +27,7 @@ import { ESERCIZIARIO_SUBJECTS } from "@/lib/eserciziari-ai/types";
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-function parseConfig(raw: unknown, isPreview: boolean): EserciziarioConfig {
+function parseConfig(raw: unknown): EserciziarioConfig {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const subjectRaw = String(o.subject ?? "").trim();
   const subject =
@@ -45,9 +44,8 @@ function parseConfig(raw: unknown, isPreview: boolean): EserciziarioConfig {
       ? diffRaw
       : "esame";
   const countRaw = Number(o.exerciseCount ?? 10);
-  let exerciseCount: EserciziarioExerciseCount =
-    countRaw === 5 || countRaw === 15 ? countRaw : 10;
-  if (isPreview) exerciseCount = EX_AI_PREVIEW_EXERCISES as EserciziarioExerciseCount;
+  const exerciseCount: EserciziarioExerciseCount =
+    countRaw === 5 || countRaw === 15 || countRaw === 3 ? (countRaw as EserciziarioExerciseCount) : 10;
   const solRaw = String(o.solutionMode ?? "dettagliate");
   const solutionMode: EserciziarioSolutionMode =
     solRaw === "risultati" ? "risultati" : "dettagliate";
@@ -57,7 +55,7 @@ function parseConfig(raw: unknown, isPreview: boolean): EserciziarioConfig {
     difficulty,
     exerciseCount,
     solutionMode,
-    preview: isPreview,
+    preview: false,
   };
 }
 
@@ -113,7 +111,7 @@ export async function POST(request: Request) {
         config?: unknown;
         r2Keys?: { key: string; fileName: string; contentType?: string }[];
       };
-      const config = parseConfig(body.config, access.isPreview);
+      const config = parseConfig(body.config);
       const r2Items = Array.isArray(body.r2Keys) ? body.r2Keys : [];
 
       if (!config.topic.trim()) {
@@ -203,7 +201,7 @@ export async function POST(request: Request) {
         meta: result.meta,
         pdfKey,
         pageCount: result.pageCount,
-        isPreview: access.isPreview,
+        isPreview: false,
       });
 
       if (tempKeys.length > 0) await deleteR2Objects(tempKeys);
@@ -214,7 +212,7 @@ export async function POST(request: Request) {
         meta: result.meta,
         pageCount: result.pageCount,
         pdfAvailable: Boolean(pdfKey),
-        isPreview: access.isPreview,
+        isPreview: false,
         metrics: result.metrics,
       });
     } catch (err) {

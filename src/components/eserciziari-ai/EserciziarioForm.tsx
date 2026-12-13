@@ -17,7 +17,6 @@ type Props = {
   fileNames: string[];
   canGenerate: boolean;
   error: string | null;
-  isPreviewForced: boolean;
   onBack: () => void;
   onGenerate: (config: EserciziarioConfig) => void;
 };
@@ -48,13 +47,10 @@ export function EserciziarioForm({
   fileNames,
   canGenerate,
   error,
-  isPreviewForced,
   onBack,
   onGenerate,
 }: Props) {
   const [draft, setDraft] = useState<EserciziarioConfig>(config);
-
-  const summaryCount = isPreviewForced ? 3 : draft.exerciseCount;
 
   return (
     <div className="exai-enter mx-auto max-w-3xl py-6">
@@ -146,28 +142,22 @@ export function EserciziarioForm({
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--ex-bright)]">
             Numero di esercizi
           </p>
-          {isPreviewForced ? (
-            <p className="mt-2 text-sm text-[var(--ex-muted)]">
-              Preview gratuita: 3 esercizi con soluzioni.
-            </p>
-          ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {COUNTS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() =>
-                    setDraft((d) => ({ ...d, exerciseCount: n }))
-                  }
-                  className={`exai-pill ${
-                    draft.exerciseCount === n ? "exai-pill-on" : ""
-                  }`}
-                >
-                  {n} esercizi
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {COUNTS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() =>
+                  setDraft((d) => ({ ...d, exerciseCount: n }))
+                }
+                className={`exai-pill ${
+                  draft.exerciseCount === n ? "exai-pill-on" : ""
+                }`}
+              >
+                {n} esercizi
+              </button>
+            ))}
+          </div>
         </div>
 
         <div>
@@ -210,7 +200,8 @@ export function EserciziarioForm({
           <p className="font-semibold text-[var(--ex-text)]">Riepilogo</p>
           <p className="mt-2">
             {draft.subject} · {draft.topic || "—"} ·{" "}
-            {DIFFICULTY_LABELS[draft.difficulty]} · {summaryCount} esercizi ·{" "}
+            {DIFFICULTY_LABELS[draft.difficulty]} · {draft.exerciseCount}{" "}
+            esercizi ·{" "}
             {draft.solutionMode === "dettagliate"
               ? "soluzioni dettagliate"
               : "solo risultati"}
@@ -223,13 +214,7 @@ export function EserciziarioForm({
           type="button"
           className="exai-btn-primary w-full sm:w-auto"
           disabled={!canGenerate || !draft.topic.trim()}
-          onClick={() =>
-            onGenerate({
-              ...draft,
-              exerciseCount: isPreviewForced ? 3 : draft.exerciseCount,
-              preview: isPreviewForced,
-            })
-          }
+          onClick={() => onGenerate({ ...draft, preview: false })}
         >
           Genera il tuo eserciziario
         </button>

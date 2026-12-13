@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   downloadEserciziarioPdf,
   requestEserciziarioGeneration,
@@ -17,13 +17,6 @@ import { EserciziarioResult } from "./EserciziarioResult";
 
 type Step = "landing" | "form" | "generating" | "result";
 type Staged = { key: string; fileName: string; contentType: string };
-type Quota = {
-  isStudent: boolean;
-  remaining: number | null;
-  limit: number | null;
-  previewAvailable: boolean;
-  previewExercises: number;
-};
 
 const defaultConfig: EserciziarioConfig = {
   subject: "Analisi Matematica 1",
@@ -41,31 +34,11 @@ export function EserciziarioApp() {
   const [status, setStatus] = useState("Preparazione…");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [quota, setQuota] = useState<Quota | null>(null);
   const [meta, setMeta] = useState<EserciziarioDocumentMeta | null>(null);
   const [documentId, setDocumentId] = useState<string | null>(null);
   const [pageCount, setPageCount] = useState(1);
-  const [isPreview, setIsPreview] = useState(false);
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const res = await fetch("/api/eserciziari-ai/quota");
-        if (!res.ok) return;
-        const data = (await res.json()) as Quota;
-        setQuota(data);
-      } catch {
-        /* ignore */
-      }
-    })();
-  }, []);
-
-  const canGenerate = useMemo(() => {
-    if (!config.topic.trim()) return false;
-    if (!quota) return true;
-    if (quota.isStudent) return (quota.remaining ?? 0) > 0;
-    return quota.previewAvailable;
-  }, [config.topic, quota]);
+  const canGenerate = useMemo(() => Boolean(config.topic.trim()), [config.topic]);
 
   async function continueFromLanding() {
     setError(null);
@@ -104,15 +77,7 @@ export function EserciziarioApp() {
       setMeta(result.meta);
       setDocumentId(result.documentId);
       setPageCount(result.pageCount);
-      setIsPreview(result.isPreview);
       setStep("result");
-      // refresh quota
-      try {
-        const res = await fetch("/api/eserciziari-ai/quota");
-        if (res.ok) setQuota((await res.json()) as Quota);
-      } catch {
-        /* ignore */
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Generazione non riuscita.");
       setStep("form");
@@ -121,16 +86,6 @@ export function EserciziarioApp() {
 
   return (
     <div className="relative mx-auto max-w-5xl">
-      {quota && step !== "generating" && (
-        <p className="mb-4 text-center text-xs font-medium text-[var(--ex-muted)]">
-          {quota.isStudent
-            ? `Crediti questo mese: ${quota.remaining ?? 0} di ${quota.limit ?? 0}`
-            : quota.previewAvailable
-              ? `Preview gratuita disponibile (${quota.previewExercises} esercizi)`
-              : "Preview gratuita già utilizzata"}
-        </p>
-      )}
-
       {step === "landing" && (
         <EserciziarioLanding
           files={files}
@@ -152,7 +107,6 @@ export function EserciziarioApp() {
           }
           canGenerate={canGenerate}
           error={error}
-          isPreviewForced={Boolean(quota && !quota.isStudent)}
           onBack={() => {
             setError(null);
             setStep("landing");
@@ -168,7 +122,6 @@ export function EserciziarioApp() {
           meta={meta}
           documentId={documentId}
           pageCount={pageCount}
-          isPreview={isPreview}
           onDownload={() => downloadEserciziarioPdf(documentId, meta.title)}
           onNew={() => {
             setFiles([]);

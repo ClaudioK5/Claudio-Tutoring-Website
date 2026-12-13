@@ -226,8 +226,8 @@ export function AreaStudenteDashboard({
             title="Eserciziario AI"
             body={
               student
-                ? "Esercizi originali sul tuo argomento — crediti mensili inclusi."
-                : "Prova gratis 3 esercizi con soluzioni, poi attiva lo studente."
+                ? "Esercizi originali sul tuo argomento — generazioni illimitate."
+                : "Crea eserciziari personalizzati con soluzioni e PDF stampabile."
             }
             cta="Crea eserciziario"
             delay="as-enter-delay-4"
