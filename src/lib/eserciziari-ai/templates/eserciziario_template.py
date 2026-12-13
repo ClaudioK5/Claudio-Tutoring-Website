@@ -2,17 +2,20 @@
 """
 ClaudioTutoring — Golden Template Eserciziario AI (Code Interpreter).
 
+MUST match style-mock.pdf academic sheet format:
+- Dense numbered traces WITH full mathematical statements (never empty prompts)
+- PARTE I — Tracce / Esercizi then PARTE II — Soluzioni
+- Optional Livello 1/2/3 section headers for progressive difficulty
+- Branded header + footer + page numbers
+
 Visual identity (print-friendly):
 - White page background, graphite text (#15171C)
 - Amber accents (#D97706 / #F59E0B / #FCD34D)
 - Soft cream surfaces (#FFFBEB)
-- A4 portrait, branded header/footer, page numbers
-- PARTE I — Esercizi (tracce only)
-- PARTE II — Soluzioni (numbered to match)
+- A4 portrait
 
 Libraries: reportlab, matplotlib, numpy, pillow.
 Do NOT assume full TeX Live. Prefer matplotlib mathtext for formulas.
-Match style-mock.pdf structure and academic tone.
 No hard page limit — length follows exercise count + solutions.
 """
 
@@ -325,13 +328,13 @@ def build_example_pdf(output_path: str = "/mnt/data/eserciziario_claudiotutoring
             "Analisi Matematica 2 · Livello esame · Soluzioni dettagliate",
         )
     )
-    story.append(Paragraph("PARTE I — Esercizi", styles["part"]))
+    story.append(Paragraph("PARTE I — Tracce degli Esercizi", styles["part"]))
+    story.append(Paragraph("Livello 1 — Esempio con formula completa", styles["section"]))
     story.append(
         exercise_block(
             styles,
             1,
-            "Classificare i punti stazionari di "
-            r"<i>f(x,y)</i> sotto. Indicare minimo, massimo o sella.",
+            "Classificare i punti stazionari di <i>f</i>. Indicare minimo, massimo o sella.",
             [r"f(x,y)=(x-2)^2+2(y+1)^2"],
         )
     )

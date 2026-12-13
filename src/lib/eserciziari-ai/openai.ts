@@ -157,7 +157,8 @@ export async function generateEserciziarioWithOpenAI(input: {
 
   const inputContent: OpenAI.Responses.ResponseInputContent[] = [
     { type: "input_file", file_id: briefId },
-    { type: "input_file", file_id: mockId, detail: "low" },
+    // High detail so the model can actually see the mock layout/density.
+    { type: "input_file", file_id: mockId, detail: "high" },
     { type: "input_file", file_id: templateId },
     {
       type: "input_text",
