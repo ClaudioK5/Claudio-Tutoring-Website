@@ -15,7 +15,6 @@ import {
 type Props = {
   config: EserciziarioConfig;
   fileNames: string[];
-  canGenerate: boolean;
   error: string | null;
   onBack: () => void;
   onGenerate: (config: EserciziarioConfig) => void;
@@ -45,12 +44,12 @@ const COUNTS: EserciziarioExerciseCount[] = [5, 10, 15];
 export function EserciziarioForm({
   config,
   fileNames,
-  canGenerate,
   error,
   onBack,
   onGenerate,
 }: Props) {
   const [draft, setDraft] = useState<EserciziarioConfig>(config);
+  const canGenerate = Boolean(draft.topic.trim());
 
   return (
     <div className="exai-enter mx-auto max-w-3xl py-6">
@@ -213,7 +212,7 @@ export function EserciziarioForm({
         <button
           type="button"
           className="exai-btn-primary w-full sm:w-auto"
-          disabled={!canGenerate || !draft.topic.trim()}
+          disabled={!canGenerate}
           onClick={() => onGenerate({ ...draft, preview: false })}
         >
           Genera il tuo eserciziario

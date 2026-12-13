@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   downloadEserciziarioPdf,
   requestEserciziarioGeneration,
@@ -37,8 +37,6 @@ export function EserciziarioApp() {
   const [meta, setMeta] = useState<EserciziarioDocumentMeta | null>(null);
   const [documentId, setDocumentId] = useState<string | null>(null);
   const [pageCount, setPageCount] = useState(1);
-
-  const canGenerate = useMemo(() => Boolean(config.topic.trim()), [config.topic]);
 
   async function continueFromLanding() {
     setError(null);
@@ -105,7 +103,6 @@ export function EserciziarioApp() {
               ? staged.map((s) => s.fileName)
               : files.map((f) => f.name)
           }
-          canGenerate={canGenerate}
           error={error}
           onBack={() => {
             setError(null);
