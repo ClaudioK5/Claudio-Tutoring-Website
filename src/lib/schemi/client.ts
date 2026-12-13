@@ -1,5 +1,5 @@
 import type { SchemaConfig, SchemaDocument } from "./types";
-import { SCHEMI_MAX_FILES } from "./limits";
+import { SCHEMI_DIRECT_UPLOAD_BYTES, SCHEMI_MAX_FILES } from "./limits";
 
 type StagedFile = {
   key: string;
@@ -54,7 +54,11 @@ async function stageViaDirectR2(files: File[]): Promise<StagedFile[]> {
   for (let i = 0; i < files.length; i++) {
     const file = files[i]!;
     const upload = data.uploads[i]!;
-    const putRes = await fetch(upload.uploadUrl, { method: "PUT", body: file });
+    // No Content-Type header — R2 URL is signed without it.
+    const putRes = await fetch(upload.uploadUrl, {
+      method: "PUT",
+      body: file,
+    });
     if (!putRes.ok) {
       throw new Error(`Upload diretto fallito per «${file.name}» (${putRes.status}).`);
     }
@@ -67,6 +71,10 @@ async function stageViaDirectR2(files: File[]): Promise<StagedFile[]> {
   }));
 }
 
+function totalBytes(files: File[]): number {
+  return files.reduce((n, f) => n + (f.size || 0), 0);
+}
+
 async function stageFiles(
   files: File[],
   onStatus: (msg: string) => void,
@@ -74,6 +82,31 @@ async function stageFiles(
   if (files.length > SCHEMI_MAX_FILES) {
     throw new Error(`Massimo ${SCHEMI_MAX_FILES} file per sessione.`);
   }
+
+  const preferDirect =
+    files.some((f) => f.size >= SCHEMI_DIRECT_UPLOAD_BYTES) ||
+    totalBytes(files) >= SCHEMI_DIRECT_UPLOAD_BYTES;
+
+  if (preferDirect) {
+    onStatus(
+      files.length === 1
+        ? "Carico il file grande direttamente…"
+        : "Carico i file grandi direttamente…",
+    );
+    try {
+      return await stageViaDirectR2(files);
+    } catch (directErr) {
+      onStatus("Riprovo tramite server…");
+      try {
+        return await stageViaServer(files);
+      } catch {
+        throw directErr instanceof Error
+          ? directErr
+          : new Error("Upload non riuscito.");
+      }
+    }
+  }
+
   onStatus(
     files.length === 1
       ? "Carico il materiale in modo sicuro…"
@@ -88,7 +121,7 @@ async function stageFiles(
         /413|too large|payload/i.test(err.message));
     onStatus(
       isTooLarge
-        ? "File grandi: upload diretto su Cloudflare…"
+        ? "File grandi: upload diretto…"
         : "Provo upload diretto…",
     );
     try {
