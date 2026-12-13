@@ -116,6 +116,14 @@ def render_tex(spec):
         sol.append(r'\end{ctsolution}'); solutions.extend(sol)
     traces.append(r'\end{enumerate}')
     values={'SUBJECT':plain(spec['subject']),'SHORT_TITLE':plain(spec['short_title']),'TITLE':plain(spec['title']),'DESCRIPTION':rich(spec['description']),'PART_TOPIC':plain(spec['part_topic']),'TRACE_INTRO':rich(spec['trace_intro']),'SOLUTION_TITLE':plain('Soluzioni dettagliate' if mode=='detailed' else 'Risultati finali')+' - '+plain(spec['part_topic']),'SOLUTION_INTRO':rich(spec['solution_intro']),'TRACES':'\n'.join(traces),'METHOD':blocks(spec.get('method',[])) if mode=='detailed' else '', 'SOLUTIONS':'\n'.join(solutions)}
+    # Header-only variables. No changes to the JSON contract or academic content.
+    title_len = len(spec['short_title'])
+    size = 37 if title_len <= 24 else 30 if title_len <= 40 else 24 if title_len <= 65 else 19
+    description = spec['description'].casefold()
+    difficulty = 'Difficoltà crescente' if 'difficoltà crescente' in description else 'Livello universitario'
+    values.update(BANNER_SIZE=str(size), BANNER_LEADING=str(size+2),
+                  EXERCISE_COUNT=str(len(ex)), BANNER_DIFFICULTY=plain(difficulty),
+                  BANNER_MODE=plain('Soluzioni dettagliate' if mode=='detailed' else 'Risultati finali'))
     template=(HERE/'golden.tex').read_text(encoding='utf-8')
     return re.sub(r'@@([A-Z_]+)@@',lambda m:values[m.group(1)],template)
 

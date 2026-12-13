@@ -30,7 +30,28 @@
 \fancyfoot[R]{\scriptsize\bfseries Pagina \thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0.4pt}
-\newtcolorbox{cthero}{enhanced,colback=CTGraphite,colframe=CTGraphite,coltext=white,boxrule=0.5pt,arc=2mm,boxsep=1mm,left=3mm,right=3mm,top=1mm,bottom=1mm,before skip=0pt,after skip=6pt}
+% Signature banner: native vector artwork, no external assets required.
+\definecolor{CTSignatureBlack}{HTML}{141518}
+\definecolor{CTSignatureGold}{HTML}{F4BA5B}
+\definecolor{CTSignatureWhite}{HTML}{F9F6EE}
+\definecolor{CTSignatureMuted}{HTML}{D1C9BD}
+\definecolor{CTSignatureRing}{HTML}{3D3026}
+\definecolor{CTSignatureHair}{HTML}{504237}
+\definecolor{CTSignatureSymbol}{HTML}{B47B3F}
+% Optional fonts are confined to the banner. Latin Modern fallback needs no new package.
+\IfFileExists{T1EBGaramond-LF.fd}{\newcommand{\cttitlefont}{\fontfamily{EBGaramond-LF}\selectfont\bfseries}}{\newcommand{\cttitlefont}{\rmfamily\bfseries}}
+\IfFileExists{T1lato-LF.fd}{\newcommand{\ctmetafont}{\fontfamily{lato-LF}\selectfont}}{\newcommand{\ctmetafont}{\sffamily}}
+\fancypagestyle{ctfirst}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\newtcolorbox{cthero}{enhanced,sharp corners,colback=CTSignatureBlack,colframe=CTSignatureBlack,coltext=CTSignatureWhite,boxrule=0pt,boxsep=0pt,left=6mm,right=6mm,top=5mm,bottom=4mm,before skip=0pt,after skip=10pt,overlay={
+\begin{tcbclipinterior}
+\fill[CTAmber] (frame.north west) rectangle ([yshift=-.85mm]frame.north east);
+\coordinate (ctseal) at ([xshift=-16mm]frame.east);
+\foreach \r in {12.7,18,23.3,28.6}{\draw[CTSignatureRing,line width=.5pt] (ctseal) circle (\r mm);}
+\draw[CTSignatureRing,line width=.5pt] (frame.east) -- ([xshift=-45mm]frame.east);
+\draw[CTSignatureRing,line width=.5pt] ([xshift=-16mm]frame.north east) -- ([xshift=-16mm]frame.south east);
+\node[inner sep=0pt,text=CTSignatureSymbol,scale=3.0] at (ctseal) {$\displaystyle\int$};
+\end{tcbclipinterior}
+}}
 \newtcolorbox{ctpart}{enhanced,colback=CTPale,colframe=CTAmber,boxrule=0.5pt,arc=2mm,boxsep=1mm,left=3mm,right=3mm,top=1mm,bottom=1mm,before skip=0pt,after skip=8pt}
 \newtcolorbox{ctsolution}[1]{enhanced,breakable,colback=white,colframe=CTLine,colbacktitle=CTBand,coltitle=CTGraphite,fonttitle=\bfseries,title={#1},boxrule=.35pt,arc=0pt,outer arc=0pt,boxsep=0pt,left=3mm,right=3mm,top=1.1mm,bottom=1.1mm,lefttitle=3mm,righttitle=3mm,toptitle=.8mm,bottomtitle=.8mm,before skip=5pt,after skip=0pt,pad at break*=1mm}
 \newcommand{\ctlevel}[1]{\par\Needspace{3\baselineskip}\vspace{5pt}{\bfseries\color{CTDarkAmber}#1}\par\nobreak\vspace{2pt}}
@@ -38,11 +59,23 @@
 \newcommand{\ctconclusion}{\par\textbf{\color{CTDarkAmber}Conclusione.}\enspace\ignorespaces}
 \setlist[enumerate]{leftmargin=*,label=\textbf{\arabic*.},itemsep=4pt,topsep=2pt,parsep=0pt,partopsep=0pt}
 \begin{document}
+\thispagestyle{ctfirst}
+\vspace*{-5mm}
 \begin{cthero}
-\textbf{\textcolor{CTAmber}{SCHEDA DI ESERCIZI SVOLTI} $\bullet$ LIVELLO UNIVERSITARIO}\\[-1pt]
-{\Large CLAUDIOTUTORING}\\[-1pt]
-{\large @@TITLE@@}\\[1pt]
-@@DESCRIPTION@@
+\begin{minipage}{.76\linewidth}
+{\ctmetafont\bfseries\fontsize{9.5}{12}\selectfont\textls[140]{CLAUDIOTUTORING}\par}
+\vspace{2pt}
+{\ctmetafont\fontsize{8.4}{10}\selectfont\color{CTSignatureMuted}\textls[80]{\MakeUppercase{@@SUBJECT@@}}\par}
+\vspace{3pt}
+{\cttitlefont\fontsize{@@BANNER_SIZE@@}{@@BANNER_LEADING@@}\selectfont\color{CTSignatureGold}\raggedright @@SHORT_TITLE@@\par}
+\vspace{5pt}
+{\ctmetafont\bfseries\fontsize{8}{10}\selectfont\textls[70]{ESERCIZIARIO PERSONALIZZATO}\par}
+\end{minipage}\par
+\vspace{6pt}
+{\color{CTSignatureHair}\hrule height .5pt}
+\vspace{5pt}
+{\ctmetafont\fontsize{9.5}{11}\selectfont\color{CTSignatureMuted}
+\textbf{\color{CTSignatureWhite}@@EXERCISE_COUNT@@ esercizi}\hspace{9pt}{\color{CTSignatureHair}\vrule width .6pt height 9pt depth 2pt}\hspace{9pt}@@BANNER_DIFFICULTY@@\hspace{9pt}{\color{CTSignatureHair}\vrule width .6pt height 9pt depth 2pt}\hspace{9pt}@@BANNER_MODE@@\par}
 \end{cthero}
 \begin{ctpart}
 {\large\bfseries PARTE 1: Tracce degli Esercizi - @@PART_TOPIC@@}\par
