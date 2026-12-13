@@ -1018,6 +1018,189 @@ h4 {
   }
 }
 
+/* ------------------------------ Eserciziari AI (amber & graphite) ----------------------------- */
+
+.exai-mode {
+  --ex-bg: #15171c;
+  --ex-bg-2: #1c1f27;
+  --ex-card: #22262f;
+  --ex-card-on: #2a2f3a;
+  --ex-accent: #d97706;
+  --ex-bright: #fcd34d;
+  --ex-text: #fffbeb;
+  --ex-muted: #c4b5a0;
+  --ex-border: #3f3a32;
+  position: relative;
+  isolation: isolate;
+  color: var(--ex-text);
+  background: var(--ex-bg);
+}
+
+.exai-mode h1,
+.exai-mode h2,
+.exai-mode h3,
+.exai-mode h4 {
+  color: var(--ex-text);
+}
+
+.exai-mode::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 70% 45% at 10% -8%, rgba(217, 119, 6, 0.28), transparent 55%),
+    radial-gradient(ellipse 55% 40% at 92% 10%, rgba(245, 158, 11, 0.14), transparent 50%),
+    radial-gradient(ellipse 50% 35% at 50% 100%, rgba(252, 211, 77, 0.08), transparent 55%),
+    var(--ex-bg);
+}
+
+.exai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(252, 211, 77, 0.28);
+  background: rgba(217, 119, 6, 0.18);
+  padding: 0.4rem 0.85rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+
+.exai-badge-dot {
+  height: 0.4rem;
+  width: 0.4rem;
+  border-radius: 9999px;
+  background: var(--ex-bright);
+  box-shadow: 0 0 10px rgba(252, 211, 77, 0.85);
+  animation: exai-pulse 1.8s ease-in-out infinite;
+}
+
+.exai-card {
+  border-radius: 1rem;
+  border: 1px solid var(--ex-border);
+  background: rgba(34, 38, 47, 0.92);
+}
+
+.exai-card-on {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(217, 119, 6, 0.16);
+  box-shadow: 0 0 0 1px rgba(252, 211, 77, 0.18);
+}
+
+.exai-input {
+  border-radius: 0.9rem;
+  border: 1px solid var(--ex-border);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--ex-text);
+  padding: 0.75rem 0.95rem;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.exai-input:focus {
+  border-color: rgba(245, 158, 11, 0.65);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2);
+}
+
+.exai-pill {
+  border-radius: 9999px;
+  border: 1px solid var(--ex-border);
+  background: transparent;
+  color: var(--ex-muted);
+  padding: 0.55rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.exai-pill-on {
+  border-color: transparent;
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+  color: white;
+}
+
+.exai-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+  color: white;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.9rem 1.45rem;
+  box-shadow: 0 12px 32px rgba(217, 119, 6, 0.32);
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.exai-btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.exai-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.exai-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--ex-border);
+  color: var(--ex-text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.75rem 1.2rem;
+  background: transparent;
+}
+
+.exai-spinner {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  border: 3px solid rgba(252, 211, 77, 0.2);
+  border-top-color: var(--ex-bright);
+  animation: exai-spin 0.85s linear infinite;
+}
+
+.exai-enter {
+  animation: exai-fade-up 420ms ease both;
+}
+
+@keyframes exai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes exai-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes exai-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ripasso-enter,
   .ripasso-feedback,
@@ -1036,7 +1219,11 @@ h4 {
   .schemi-enter,
   .schemi-spinner,
   .schemi-badge-dot,
-  .schemi-btn-primary {
+  .schemi-btn-primary,
+  .exai-enter,
+  .exai-spinner,
+  .exai-badge-dot,
+  .exai-btn-primary {
     animation: none !important;
     transition: none !important;
   }
@@ -1045,7 +1232,8 @@ h4 {
   .ripasso-feedback,
   .ripasso-check-in,
   .as-enter,
-  .schemi-enter {
+  .schemi-enter,
+  .exai-enter {
     opacity: 1;
     transform: none;
   }

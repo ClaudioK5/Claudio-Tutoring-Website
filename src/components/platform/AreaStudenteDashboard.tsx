@@ -2,16 +2,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { AiPackagesGrid } from "./AiPackagesGrid";
 import { RedeemCodeForm } from "./RedeemCodeForm";
+import { EserciziarioAiHistory } from "./EserciziarioAiHistory";
 import { SchemiHistory } from "./SchemiHistory";
 import { SignOutButton } from "./SignOutButton";
 import type { PlatformUser, QuizGenerationRow } from "@/lib/platform/types";
 import { isStudent, totalQuizCredits } from "@/lib/platform/types";
+import type { EserciziarioDocumentRow } from "@/lib/eserciziari-ai/types";
 import type { SchemaDocumentRow } from "@/lib/schemi/types";
 
 type Props = {
   user: PlatformUser;
   quizzes: QuizGenerationRow[];
   schemi: SchemaDocumentRow[];
+  eserciziariAi: EserciziarioDocumentRow[];
 };
 
 function formatDate(iso: string) {
@@ -32,7 +35,12 @@ function firstName(user: PlatformUser) {
   return user.name?.split(" ")[0] || "studente";
 }
 
-export function AreaStudenteDashboard({ user, quizzes, schemi }: Props) {
+export function AreaStudenteDashboard({
+  user,
+  quizzes,
+  schemi,
+  eserciziariAi,
+}: Props) {
   const student = isStudent(user);
   const credits = totalQuizCredits(user);
   const avgScore =
@@ -198,7 +206,7 @@ export function AreaStudenteDashboard({ user, quizzes, schemi }: Props) {
           )}
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <ToolTile
             href="/ripasso-interattivo"
             eyebrow="Quiz"
@@ -213,6 +221,18 @@ export function AreaStudenteDashboard({ user, quizzes, schemi }: Props) {
             featured
           />
           <ToolTile
+            href="/crea-eserciziario"
+            eyebrow="AI"
+            title="Eserciziario AI"
+            body={
+              student
+                ? "Esercizi originali sul tuo argomento — crediti mensili inclusi."
+                : "Prova gratis 3 esercizi con soluzioni, poi attiva lo studente."
+            }
+            cta="Crea eserciziario"
+            delay="as-enter-delay-4"
+          />
+          <ToolTile
             href="/schemi-e-formulari"
             eyebrow="PDF"
             title="Schemi e Formulari"
@@ -222,7 +242,7 @@ export function AreaStudenteDashboard({ user, quizzes, schemi }: Props) {
                 : "Crea formulari dal tuo materiale. Accedi con Google per salvare i PDF."
             }
             cta="Crea documento"
-            delay="as-enter-delay-4"
+            delay="as-enter-delay-5"
           />
           <ToolTile
             href="/eserciziari"
@@ -239,6 +259,7 @@ export function AreaStudenteDashboard({ user, quizzes, schemi }: Props) {
         </div>
       </section>
 
+      <EserciziarioAiHistory initial={eserciziariAi} />
       <SchemiHistory initial={schemi} />
 
       {/* History */}
