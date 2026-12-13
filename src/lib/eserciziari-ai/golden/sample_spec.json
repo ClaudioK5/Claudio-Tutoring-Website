@@ -1,0 +1,265 @@
+{
+  "subject": "Analisi Matematica II",
+  "short_title": "Punti stazionari e serie di Fourier",
+  "title": "5 esercizi - Punti stazionari e serie di Fourier",
+  "description": "Cinque esercizi di esempio: classificazione dei punti critici e sviluppi di Fourier. Tracce e svolgimenti separati.",
+  "part_topic": "Analisi II",
+  "trace_intro": "Negli esercizi 1–3 determinare tutti i punti stazionari e classificarli in \\(\\mathbb{R}^2\\). Negli esercizi 4–5 calcolare i coefficienti di Fourier e precisare la somma ai raccordi periodici.",
+  "solution_intro": "Svolgiamo ogni esercizio indicando i passaggi intermedi, le condizioni di validità e il risultato finale.",
+  "exercise_count": 5,
+  "solution_mode": "detailed",
+  "exercises": [
+    {
+      "number": 1,
+      "title": "Paraboloide traslato",
+      "level": "Livello 1 - Hessiana e punti isolati",
+      "trace_math": "f(x,y)=2(x-1)^2+3(y+2)^2",
+      "steps": [
+        {
+          "title": "Gradiente e sistema",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Calcoliamo le derivate parziali e imponiamo che siano entrambe nulle."
+            },
+            {
+              "type": "math",
+              "math": "\\nabla f=0\\iff\\begin{cases}4(x-1)=0\\\\6(y+2)=0\\end{cases}"
+            },
+            {
+              "type": "text",
+              "text": "Dalla prima equazione si ottiene \\(x=1\\), dalla seconda \\(y=-2\\)."
+            }
+          ]
+        },
+        {
+          "title": "Hessiana",
+          "blocks": [
+            {
+              "type": "math",
+              "math": "H(x,y)=\\begin{bmatrix}4&0\\\\0&6\\end{bmatrix},\\qquad D=24>0"
+            },
+            {
+              "type": "text",
+              "text": "Poiché \\(f_{xx}=4>0\\), la Hessiana è definita positiva."
+            }
+          ]
+        },
+        {
+          "title": "Classificazione",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "P",
+                {
+                  "math": "f_{xx}(P)"
+                },
+                {
+                  "math": "D(P)"
+                },
+                "Esito"
+              ],
+              "rows": [
+                [
+                  {
+                    "math": "(1,-2)"
+                  },
+                  {
+                    "math": "4"
+                  },
+                  {
+                    "math": "24"
+                  },
+                  "minimo stretto"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "text": "Minimo assoluto stretto.",
+        "math": "P=(1,-2),\\quad f(P)=0"
+      },
+      "after_result": []
+    },
+    {
+      "number": 2,
+      "title": "Sella con termine misto",
+      "level": "Livello 1 - Hessiana e punti isolati",
+      "trace_math": "f(x,y)=x^2+4xy+y^2-2x+2y",
+      "steps": [
+        {
+          "title": "Gradiente e sistema",
+          "blocks": [
+            {
+              "type": "math",
+              "math": "\\begin{cases}2x+4y-2=0\\\\4x+2y+2=0\\end{cases}"
+            },
+            {
+              "type": "text",
+              "text": "Dalla prima \\(x=1-2y\\). Sostituendo nella seconda si ottiene \\(6-6y=0\\), quindi \\(y=1\\) e \\(x=-1\\)."
+            }
+          ]
+        },
+        {
+          "title": "Hessiana",
+          "blocks": [
+            {
+              "type": "math",
+              "math": "H=\\begin{bmatrix}2&4\\\\4&2\\end{bmatrix},\\qquad D=4-16=-12"
+            },
+            {
+              "type": "text",
+              "text": "Il determinante negativo implica che il punto è di sella."
+            }
+          ]
+        }
+      ],
+      "result": {
+        "text": "Unico punto stazionario, di sella.",
+        "math": "P=(-1,1)"
+      },
+      "after_result": []
+    },
+    {
+      "number": 3,
+      "title": "Caso degenere",
+      "level": "Livello 1 - Hessiana e punti isolati",
+      "trace_math": "f(x,y)=x^4+y^4",
+      "steps": [
+        {
+          "title": "Gradiente",
+          "blocks": [
+            {
+              "type": "math",
+              "math": "\\begin{cases}4x^3=0\\\\4y^3=0\\end{cases}\\quad\\Longrightarrow\\quad (x,y)=(0,0)"
+            }
+          ]
+        },
+        {
+          "title": "Hessiana",
+          "blocks": [
+            {
+              "type": "math",
+              "math": "H(x,y)=\\begin{bmatrix}12x^2&0\\\\0&12y^2\\end{bmatrix},\\quad D(0,0)=0"
+            },
+            {
+              "type": "text",
+              "text": "Il criterio del determinante non è conclusivo."
+            }
+          ]
+        },
+        {
+          "title": "Studio diretto del segno",
+          "blocks": [
+            {
+              "type": "math",
+              "math": "f(x,y)-f(0,0)=x^4+y^4>0\\quad\\text{se }(x,y)\\ne(0,0)"
+            },
+            {
+              "type": "text",
+              "text": "La differenza è positiva in ogni punto diverso dall’origine."
+            }
+          ]
+        }
+      ],
+      "result": {
+        "text": "Minimo assoluto stretto.",
+        "math": "P=(0,0),\\quad f(P)=0"
+      },
+      "after_result": []
+    },
+    {
+      "number": 4,
+      "title": "Funzione lineare dispari",
+      "level": "Livello 2 - Serie di Fourier e simmetrie",
+      "trace_math": "f(x)=2x,\\qquad -\\pi<x<\\pi,\\quad T=2\\pi",
+      "steps": [
+        {
+          "title": "Periodo e simmetria",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il periodo è \\(2\\pi\\); la funzione è dispari. Si annullano il termine medio e tutti i coefficienti in coseno."
+            },
+            {
+              "type": "math",
+              "math": "a_0=0,\\qquad a_n=0"
+            },
+            {
+              "type": "math",
+              "math": "b_n=\\frac{4}{\\pi}\\int_0^\\pi x\\sin(nx)\\,dx"
+            }
+          ]
+        },
+        {
+          "title": "Integrazione per parti",
+          "blocks": [
+            {
+              "type": "math",
+              "math": "\\begin{aligned}b_n&=\\frac{4}{\\pi}\\left[-\\frac{x\\cos(nx)}{n}+\\frac{\\sin(nx)}{n^2}\\right]_0^\\pi\\\\&=-\\frac{4(-1)^n}{n}.\\end{aligned}"
+            }
+          ]
+        }
+      ],
+      "result": {
+        "math": "S_f(x)=4\\sum_{n=1}^{\\infty}\\frac{(-1)^{n+1}}{n}\\sin(nx)"
+      },
+      "after_result": [
+        {
+          "type": "text",
+          "text": "Nei raccordi \\(x=(2k+1)\\pi\\), la somma vale zero; negli altri punti coincide con il prolungamento periodico."
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Onda rettangolare dispari",
+      "level": "Livello 2 - Serie di Fourier e simmetrie",
+      "trace_math": "f(x)=\\begin{cases}-2&-\\pi<x<0\\\\2&0<x<\\pi\\end{cases},\\quad T=2\\pi",
+      "steps": [
+        {
+          "title": "Periodo e simmetria",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il prolungamento è dispari; quindi \\(a_0=a_n=0\\)."
+            },
+            {
+              "type": "math",
+              "math": "b_n=\\frac{4}{\\pi}\\int_0^\\pi \\sin(nx)\\,dx"
+            }
+          ]
+        },
+        {
+          "title": "Calcolo dei coefficienti",
+          "blocks": [
+            {
+              "type": "math",
+              "math": "\\begin{aligned}b_n&=\\frac{4}{\\pi}\\left[-\\frac{\\cos(nx)}{n}\\right]_0^\\pi\\\\&=\\frac{4(1-(-1)^n)}{\\pi n}.\\end{aligned}"
+            },
+            {
+              "type": "text",
+              "text": "I coefficienti con indice pari sono nulli. Per indice dispari valgono i coefficienti seguenti."
+            },
+            {
+              "type": "math",
+              "math": "b_{2k+1}=\\frac{8}{\\pi(2k+1)},\\qquad b_{2k}=0"
+            }
+          ]
+        }
+      ],
+      "result": {
+        "math": "S_f(x)=\\frac{8}{\\pi}\\sum_{k=0}^{\\infty}\\frac{\\sin((2k+1)x)}{2k+1}"
+      },
+      "after_result": [
+        {
+          "type": "text",
+          "text": "Per \\(x=k\\pi\\) la serie converge alla media dei limiti laterali, cioè zero. Altrove coincide con la funzione periodica."
+        }
+      ]
+    }
+  ]
+}

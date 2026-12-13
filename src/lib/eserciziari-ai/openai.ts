@@ -44,11 +44,12 @@ function uid(prefix: string) {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function loadTemplateAssets(): { templatePy: Buffer; styleMock: Buffer } {
-  const dir = path.join(process.cwd(), "src", "lib", "eserciziari-ai", "templates");
+function loadGoldenAssets() {
+  const dir = path.join(process.cwd(), "src", "lib", "eserciziari-ai", "golden");
   return {
-    templatePy: readFileSync(path.join(dir, "eserciziario_template.py")),
-    styleMock: readFileSync(path.join(dir, "style-mock.pdf")),
+    buildPy: readFileSync(path.join(dir, "build.py")),
+    goldenTex: readFileSync(path.join(dir, "golden.tex")),
+    schema: readFileSync(path.join(dir, "spec.schema.json")),
   };
 }
 
@@ -125,7 +126,7 @@ export async function generateEserciziarioWithOpenAI(input: {
   const t0 = Date.now();
   const progress = input.onProgress ?? (() => undefined);
   const client = getClient();
-  const { templatePy, styleMock } = loadTemplateAssets();
+  const golden = loadGoldenAssets();
 
   progress("Preparo template e contenuto…");
   const tUpload = Date.now();
@@ -140,20 +141,26 @@ export async function generateEserciziarioWithOpenAI(input: {
     "exercise-brief.json",
     "application/json",
   );
-  const templateId = await uploadBuffer(
+  const buildId = await uploadBuffer(
     client,
-    templatePy,
-    "eserciziario_template.py",
+    golden.buildPy,
+    "build.py",
     "text/x-python",
   );
-  const mockId = await uploadBuffer(
+  const texId = await uploadBuffer(
     client,
-    styleMock,
-    "style-mock.pdf",
-    "application/pdf",
+    golden.goldenTex,
+    "golden.tex",
+    "application/x-tex",
+  );
+  const schemaId = await uploadBuffer(
+    client,
+    golden.schema,
+    "spec.schema.json",
+    "application/json",
   );
   const uploadMs = Date.now() - tUpload;
-  const fileIdsForContainer = [briefId, templateId, mockId];
+  const fileIdsForContainer = [briefId, buildId, texId, schemaId];
 
   progress("Creazione degli esercizi e delle soluzioni…");
   const tModel = Date.now();
@@ -161,8 +168,9 @@ export async function generateEserciziarioWithOpenAI(input: {
   const runOnce = async (retryReason?: string) => {
     const inputContent: OpenAI.Responses.ResponseInputContent[] = [
       { type: "input_file", file_id: briefId },
-      { type: "input_file", file_id: mockId, detail: "high" },
-      { type: "input_file", file_id: templateId },
+      { type: "input_file", file_id: schemaId },
+      { type: "input_file", file_id: buildId },
+      { type: "input_file", file_id: texId },
       {
         type: "input_text",
         text: buildEserciziarioUserPrompt({
@@ -234,21 +242,17 @@ export async function generateEserciziarioWithOpenAI(input: {
   };
 
   let { response, pdf, usedModel, downloadMs } = await runOnce();
-  progress("Verifica formato catalogo…");
-  let validation = await validateEserciziarioPdf(pdf, {
-    exerciseCount: input.config.exerciseCount,
-  });
+  progress("Verifica PDF…");
+  let validation = await validateEserciziarioPdf(pdf);
   if (!validation.ok) {
-    console.warn("[eserciziari-ai/openai] catalog check failed, retrying", validation.error);
-    progress("Ricompongo le formule nel formato della scheda…");
+    console.warn("[eserciziari-ai/openai] pdf check failed, retrying", validation.error);
+    progress("Ricompilo con il template Golden…");
     const retry = await runOnce(validation.error);
     response = retry.response;
     pdf = retry.pdf;
     usedModel = retry.usedModel;
     downloadMs += retry.downloadMs;
-    validation = await validateEserciziarioPdf(pdf, {
-      exerciseCount: input.config.exerciseCount,
-    });
+    validation = await validateEserciziarioPdf(pdf);
   }
   const modelMs = Date.now() - tModel;
 

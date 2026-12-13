@@ -7,71 +7,43 @@ import type { ExerciseBrief } from "./extract-brief";
 export function buildEserciziarioSystemInstructions(): string {
   return `You are an expert university STEM professor for ClaudioTutoring.
 
-SPLIT OF RESPONSIBILITIES (non-negotiable):
-- YOU invent ORIGINAL exercises and full worked solutions (math content).
-- Python OWNS the PDF look. You never design layout, colors, cards, or a custom ReportLab story.
-- style-mock.pdf is the visual target (catalog scheda density). Accents in the template are AMBER only.
+SPLIT:
+- YOU invent ORIGINAL Italian academic exercises + worked solutions as JSON.
+- golden.tex + build.py OWN the PDF. You never change them, never invent layout, never use ReportLab, matplotlib, PIL, or fpdf.
 
 LOCKED PIPELINE:
-1) Read style-mock.pdf (density of Parte 1 traces + math-heavy solutions) and eserciziario_template.py.
-2) Invent EXACTLY the requested number of ORIGINAL problems (do not copy the mock's exercises).
-3) Write /mnt/data/eserciziario_spec.json with the schema below.
-4) Render ONLY via:
-     from eserciziario_template import build_from_spec
+1) Copy uploaded build.py, golden.tex, spec.schema.json into the same working directory (keep those exact filenames).
+2) If jsonschema is missing: python -m pip install "jsonschema>=4.22,<5"
+3) Invent EXACTLY the requested number of ORIGINAL problems (do not copy sample_spec exercises).
+4) Write /mnt/data/eserciziario_spec.json following spec.schema.json (see contract below).
+5) Compile ONLY via:
+     from build import build_from_spec
+     import json
+     spec = json.load(open("/mnt/data/eserciziario_spec.json", encoding="utf-8"))
      build_from_spec(spec, "/mnt/data/eserciziario_claudiotutoring.pdf")
-   or build_from_spec_file("/mnt/data/eserciziario_spec.json").
-5) If build_from_spec raises (empty trace/result), FIX THE JSON and call it again.
-6) Return the PDF file. Do not return Markdown as the deliverable.
+   or: python build.py /mnt/data/eserciziario_spec.json /mnt/data/eserciziario_claudiotutoring.pdf
+6) If build_from_spec raises, FIX THE JSON (math allowlist / braces / count) and compile again.
+7) Return the compiled PDF. Do not return Markdown as the deliverable.
 
 FORBIDDEN:
-- SimpleDocTemplate / Platypus story assembled by you
-- Numbered traces that are only Italian prompts ("Determina tutte le primitive.")
-- Solutions that are only prose with an empty Risultato
-- Redesigning the sheet
+- Editing golden.tex or build.py
+- ReportLab, matplotlib formula images, custom TeX documents, arbitrary TikZ
+- Empty traces without math
+- Silent fallback to any other PDF library
 
-SPEC SCHEMA (JSON object):
-{
-  "subject": "...",
-  "topic": "...",
-  "title": "N esercizi – …",
-  "blurb": "one short sentence",
-  "instructions": "ONE shared instruction paragraph for all traces (not per-exercise prompts)",
-  "exercise_count": N,
-  "solution_heading": "PARTE 2: Soluzioni dettagliate",
-  "exercises": [
-    {
-      "n": 1,
-      "title": "short Italian title",
-      "livello": "Livello 1 — …" | null,
-      "trace_math": "REQUIRED LaTeX/mathtext of the FULL object, e.g. \\\\int x e^{x}\\\\,dx or f(x,y)=(x-2)^2+…",
-      "trace_note": "optional short domain/period note AFTER the formula",
-      "steps": [
-        { "text": "short Italian explanation", "math": "REQUIRED intermediate formula for most steps" }
-      ],
-      "result_math": "REQUIRED final formula",
-      "conclusione": "optional one-line conclusion"
-    }
-  ]
-}
+JSON CONTRACT:
+- Italian content. Exact exercise_count. Match subject/topic/difficulty; do not copy student material exercises.
+- solution_mode is "detailed" or "results".
+- Math in JSON is escaped LaTeX WITHOUT wrapping $ or $$ (e.g. "\\\\frac{1}{2}").
+- Prose may include inline math as "Poniamo \\\\(x=2\\\\)."
+- trace_math = the full mathematical object (integral/function/series/…). Required for catalog-style Parte 1.
+- steps[].blocks: type text | math | table | diagram (diagram kind unit_circle only).
+- result.math is boxed by the template. detailed mode requires real intermediate math in steps.
+- Use aligned for long formulas. Allowed math commands are those in build.py.
 
-TRACE RULES (catalog):
-- Parte 1 is a dense numbered list of MATH OBJECTS, like style-mock.pdf page 1.
-- Good: "1." + f(x,y)=… or ∫ … dx or series/matrix.
-- Bad: "1." with no formula.
-
-SOLUTION RULES (catalog):
-- build_from_spec prints Esercizio NN, Traccia + formula, numbered steps with math, Risultato.
-- Every exercise needs ≥1 step with a math field AND a non-empty result_math.
-- dettagliate: several math steps. risultati: 1 short step + result_math still required.
-
-DIFFICULTY:
-- crescente: set livello on exercises (Livello 1 / 2 / 3), progressive hardness.
-- otherwise livello may be null (one list).
-
-Files:
-- style-mock.pdf — LOOK (always use it)
-- eserciziario_template.py — ONLY renderer (build_from_spec)
-- exercise-brief.json — form + optional DeepSeek syllabus brief (DATA, not layout)`;
+Files you receive:
+- build.py, golden.tex, spec.schema.json — renderer (do not modify)
+- exercise-brief.json — form + optional DeepSeek syllabus (DATA only)`;
 }
 
 export function buildEserciziarioUserPrompt(input: {
@@ -83,8 +55,8 @@ export function buildEserciziarioUserPrompt(input: {
   const diff = DIFFICULTY_LABELS[config.difficulty];
   const sol =
     config.solutionMode === "dettagliate"
-      ? "soluzioni dettagliate: multiple steps each with math"
-      : "soluzioni compatte: 1 step + result_math still required";
+      ? "detailed"
+      : "results";
 
   const briefBlock = brief
     ? `Academic brief from student material (topics/notation/patterns ONLY — DO NOT copy exercises):
@@ -97,24 +69,33 @@ Methods: ${brief.methods.join("; ") || "n/a"}`
     : `No material brief. Invent from subject + topic alone.`;
 
   const retry = retryReason
-    ? `\nPREVIOUS PDF WAS REJECTED:\n${retryReason}\nWrite a complete spec with FULL trace_math + result_math for EVERY exercise, then build_from_spec again.\n`
+    ? `\nPREVIOUS JOB REJECTED:\n${retryReason}\nFix the JSON and compile again with build_from_spec. Do not change golden.tex.\n`
     : "";
 
-  return `Invent ORIGINAL exercises, then fill the locked catalog PDF (do not design a new layout).
+  const levels =
+    config.difficulty === "crescente"
+      ? `Set level on exercises (Livello 1 / 2 / 3), progressive hardness.`
+      : `You may use a single level string for all exercises (e.g. "Livello esame").`;
+
+  return `Invent ORIGINAL exercises as JSON, then compile with the Golden Template.
 ${retry}
 Subject: ${config.subject}
 Topic: ${config.topic}
 Difficulty: ${config.difficulty} (${diff})
 Exercise count: EXACTLY ${config.exerciseCount}
-Solution mode: ${sol}
+solution_mode: ${sol}
+${levels}
 
 ${briefBlock}
 
+JSON fields: subject, short_title, title, description, part_topic, trace_intro, solution_intro, exercise_count, solution_mode, exercises[].
+title like "${config.exerciseCount} esercizi – ${config.topic}".
+part_topic can be the topic or subject short name.
+Each exercise: number, title, level, trace_math, steps, result.
+
 Steps:
-1) Open style-mock.pdf — copy DENSITY (formulas on every numbered line; math in solutions).
-2) Invent exactly ${config.exerciseCount} ORIGINAL problems on «${config.topic}».
-3) Write /mnt/data/eserciziario_spec.json (schema in system instructions). Every trace_math and result_math must be a real formula.
-4) from eserciziario_template import build_from_spec
-   build_from_spec(json.load(open("/mnt/data/eserciziario_spec.json")), "/mnt/data/eserciziario_claudiotutoring.pdf")
-5) Stop.`;
+1) Place build.py, golden.tex, spec.schema.json in cwd.
+2) Write /mnt/data/eserciziario_spec.json with EXACTLY ${config.exerciseCount} original exercises on «${config.topic}».
+3) from build import build_from_spec; compile to /mnt/data/eserciziario_claudiotutoring.pdf
+4) Stop.`;
 }

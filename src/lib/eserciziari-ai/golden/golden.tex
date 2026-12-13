@@ -1,0 +1,59 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern,amsmath,amssymb,mathtools}
+\usepackage[a4paper,left=16mm,right=16mm,top=16mm,bottom=16mm,headheight=12pt,headsep=4pt,footskip=14pt]{geometry}
+\usepackage{xcolor,enumitem,fancyhdr,needspace,array,booktabs,microtype}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\definecolor{CTGraphite}{HTML}{15171C}
+\definecolor{CTAmber}{HTML}{D97706}
+\definecolor{CTDarkAmber}{HTML}{92400E}
+\definecolor{CTPale}{HTML}{FFFBEB}
+\definecolor{CTBand}{HTML}{FCECD5}
+\definecolor{CTLine}{HTML}{F3D5A9}
+\definecolor{CTMuted}{HTML}{7F807F}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\allowdisplaybreaks[2]
+\setlength{\emergencystretch}{2em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textbf{CLAUDIOTUTORING} $\bullet$ @@SUBJECT@@}
+\fancyhead[R]{\scriptsize\color{CTMuted} @@SHORT_TITLE@@}
+\fancyfoot[L]{\scriptsize\itshape\color{CTMuted} Dispensa didattica ad uso esclusivo degli studenti - ClaudioTutoring}
+\fancyfoot[R]{\scriptsize\bfseries Pagina \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\newtcolorbox{cthero}{enhanced,colback=CTGraphite,colframe=CTGraphite,coltext=white,boxrule=0.5pt,arc=2mm,boxsep=1mm,left=3mm,right=3mm,top=1mm,bottom=1mm,before skip=0pt,after skip=6pt}
+\newtcolorbox{ctpart}{enhanced,colback=CTPale,colframe=CTAmber,boxrule=0.5pt,arc=2mm,boxsep=1mm,left=3mm,right=3mm,top=1mm,bottom=1mm,before skip=0pt,after skip=8pt}
+\newtcolorbox{ctsolution}[1]{enhanced,breakable,colback=white,colframe=CTLine,colbacktitle=CTBand,coltitle=CTGraphite,fonttitle=\bfseries,title={#1},boxrule=.35pt,arc=0pt,outer arc=0pt,boxsep=0pt,left=3mm,right=3mm,top=1.1mm,bottom=1.1mm,lefttitle=3mm,righttitle=3mm,toptitle=.8mm,bottomtitle=.8mm,before skip=5pt,after skip=0pt,pad at break*=1mm}
+\newcommand{\ctlevel}[1]{\par\Needspace{3\baselineskip}\vspace{5pt}{\bfseries\color{CTDarkAmber}#1}\par\nobreak\vspace{2pt}}
+\newcommand{\ctstep}[1]{\par\textbf{#1}\enspace\ignorespaces}
+\newcommand{\ctconclusion}{\par\textbf{\color{CTDarkAmber}Conclusione.}\enspace\ignorespaces}
+\setlist[enumerate]{leftmargin=*,label=\textbf{\arabic*.},itemsep=4pt,topsep=2pt,parsep=0pt,partopsep=0pt}
+\begin{document}
+\begin{cthero}
+\textbf{\textcolor{CTAmber}{SCHEDA DI ESERCIZI SVOLTI} $\bullet$ LIVELLO UNIVERSITARIO}\\[-1pt]
+{\Large CLAUDIOTUTORING}\\[-1pt]
+{\large @@TITLE@@}\\[1pt]
+@@DESCRIPTION@@
+\end{cthero}
+\begin{ctpart}
+{\large\bfseries PARTE 1: Tracce degli Esercizi - @@PART_TOPIC@@}\par
+@@TRACE_INTRO@@
+\end{ctpart}
+@@TRACES@@
+\clearpage
+\begin{ctpart}
+{\large\bfseries PARTE 2: @@SOLUTION_TITLE@@}\par
+@@SOLUTION_INTRO@@
+\end{ctpart}
+@@METHOD@@
+@@SOLUTIONS@@
+\end{document}

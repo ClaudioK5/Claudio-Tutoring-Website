@@ -1,0 +1,51 @@
+{
+  "subject": "Goniometria",
+  "short_title": "Equazioni",
+  "title": "1 esercizio - Goniometria",
+  "description": "Esempio di cerchio goniometrico.",
+  "part_topic": "Goniometria",
+  "trace_intro": "Risolvere in radianti.",
+  "solution_intro": "Svolgiamo ogni esercizio indicando i passaggi intermedi, le condizioni di validità e il risultato finale.",
+  "exercise_count": 1,
+  "solution_mode": "detailed",
+  "exercises": [
+    {
+      "number": 1,
+      "title": "Seno positivo",
+      "level": "Livello 1 - Equazioni elementari",
+      "trace_math": "\\sin x=\\frac12",
+      "steps": [
+        {
+          "title": "Angoli",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il seno assume il valore richiesto nel primo e nel secondo quadrante."
+            }
+          ]
+        }
+      ],
+      "result": {
+        "math": "x=\\frac{\\pi}{6}+2k\\pi\\quad\\text{oppure}\\quad x=\\frac{5\\pi}{6}+2k\\pi"
+      },
+      "after_result": [
+        {
+          "type": "diagram",
+          "kind": "unit_circle",
+          "points": [
+            {
+              "angle_deg": 30,
+              "label_math": "\\pi/6",
+              "closed": true
+            },
+            {
+              "angle_deg": 150,
+              "label_math": "5\\pi/6",
+              "closed": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
