@@ -11,6 +11,7 @@ const TRADITIONAL: Feature[] = [
   { label: "Quiz illimitati", state: "no" },
   { label: "Accesso all'intero catalogo di eserciziari", state: "no" },
   { label: "Eserciziari creati su misura", state: "no" },
+  { label: "Generatore di eserciziari", state: "no" },
   { label: "Generatore di schemi e formulari personalizzati", state: "no" },
   { label: "Area Studente personale", state: "no" },
 ];
@@ -20,6 +21,7 @@ const CLAUDIO: Feature[] = [
   { label: "Quiz illimitati", state: "yes" },
   { label: "Accesso all'intero catalogo di eserciziari", state: "yes" },
   { label: "Eserciziari creati su misura", state: "yes" },
+  { label: "Generatore di eserciziari", state: "yes" },
   { label: "Generatore di schemi e formulari personalizzati", state: "yes" },
   { label: "Area Studente personale", state: "yes" },
 ];
