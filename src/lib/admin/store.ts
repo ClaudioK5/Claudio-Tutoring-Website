@@ -7,6 +7,8 @@ import {
   clampLessons,
   emptyItems,
   isPackageId,
+  lessonAdjustStep,
+  normalizeItems,
   normalizeSource,
   summarizeItems,
   type ItemCounts,
@@ -44,6 +46,7 @@ type StudentRow = {
   name: string;
   subject: string;
   single_count: number;
+  single90_count: number;
   pack5_count: number;
   pack10_count: number;
   total_lessons: number;
@@ -58,11 +61,12 @@ function rowToStudent(row: StudentRow): Student {
     id: row.id,
     name: row.name,
     subject: row.subject,
-    items: {
-      single: Number(row.single_count),
-      "pack-5": Number(row.pack5_count),
-      "pack-10": Number(row.pack10_count),
-    },
+    items: normalizeItems({
+      single: Number(row.single_count ?? 0),
+      "single-90": Number(row.single90_count ?? 0),
+      "pack-5": Number(row.pack5_count ?? 0),
+      "pack-10": Number(row.pack10_count ?? 0),
+    }),
     totalLessons: Number(row.total_lessons),
     packageValue: Number(row.package_value_cents) / 100,
     lessonsCompleted: Number(row.lessons_completed),
@@ -84,11 +88,12 @@ function neonStore(url: string): StudentStore {
         subject TEXT NOT NULL,
         package_id TEXT,
         single_count INTEGER NOT NULL DEFAULT 0,
+        single90_count INTEGER NOT NULL DEFAULT 0,
         pack5_count INTEGER NOT NULL DEFAULT 0,
         pack10_count INTEGER NOT NULL DEFAULT 0,
-        total_lessons INTEGER NOT NULL,
+        total_lessons DOUBLE PRECISION NOT NULL,
         package_value_cents INTEGER NOT NULL,
-        lessons_completed INTEGER NOT NULL DEFAULT 0,
+        lessons_completed DOUBLE PRECISION NOT NULL DEFAULT 0,
         source TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -96,8 +101,12 @@ function neonStore(url: string): StudentStore {
     `;
     // Tables created before quantities existed: add the counters and convert the old single package.
     await sql`ALTER TABLE students ADD COLUMN IF NOT EXISTS single_count INTEGER NOT NULL DEFAULT 0`;
+    await sql`ALTER TABLE students ADD COLUMN IF NOT EXISTS single90_count INTEGER NOT NULL DEFAULT 0`;
     await sql`ALTER TABLE students ADD COLUMN IF NOT EXISTS pack5_count INTEGER NOT NULL DEFAULT 0`;
     await sql`ALTER TABLE students ADD COLUMN IF NOT EXISTS pack10_count INTEGER NOT NULL DEFAULT 0`;
+    // Allow 1.5h lessons in totals / completed (e.g. individual lesson + half).
+    await sql`ALTER TABLE students ALTER COLUMN total_lessons TYPE DOUBLE PRECISION USING total_lessons::double precision`;
+    await sql`ALTER TABLE students ALTER COLUMN lessons_completed TYPE DOUBLE PRECISION USING lessons_completed::double precision`;
     await sql`ALTER TABLE students ALTER COLUMN package_id DROP NOT NULL`;
     await sql`
       UPDATE students SET
@@ -131,12 +140,12 @@ function neonStore(url: string): StudentStore {
       const { lessons, value } = summarizeItems(input.items);
       const rows = (await sql`
         INSERT INTO students (
-          id, name, subject, single_count, pack5_count, pack10_count,
+          id, name, subject, single_count, single90_count, pack5_count, pack10_count,
           total_lessons, package_value_cents, source
         )
         VALUES (
           ${randomUUID()}, ${input.name}, ${input.subject},
-          ${input.items.single}, ${input.items["pack-5"]}, ${input.items["pack-10"]},
+          ${input.items.single}, ${input.items["single-90"]}, ${input.items["pack-5"]}, ${input.items["pack-10"]},
           ${lessons}, ${Math.round(value * 100)}, ${input.source}
         )
         RETURNING *
@@ -153,6 +162,7 @@ function neonStore(url: string): StudentStore {
           subject = ${input.subject},
           source = ${input.source},
           single_count = ${input.items.single},
+          single90_count = ${input.items["single-90"]},
           pack5_count = ${input.items["pack-5"]},
           pack10_count = ${input.items["pack-10"]},
           total_lessons = ${lessons},
@@ -173,9 +183,14 @@ function neonStore(url: string): StudentStore {
 
     async adjustLessons(id, delta) {
       await ready();
+      const existing = (await sql`SELECT * FROM students WHERE id = ${id} LIMIT 1`) as StudentRow[];
+      if (!existing[0]) return null;
+      const student = rowToStudent(existing[0]);
+      const step = lessonAdjustStep(student, delta);
+      if (step === 0) return student;
       const rows = (await sql`
         UPDATE students SET
-          lessons_completed = LEAST(GREATEST(lessons_completed + ${delta}, 0), total_lessons),
+          lessons_completed = LEAST(GREATEST(lessons_completed + ${step}, 0), total_lessons),
           updated_at = now()
         WHERE id = ${id}
         RETURNING *
@@ -196,7 +211,9 @@ type StoredStudent = Omit<Student, "items"> & { items?: ItemCounts; packageId?: 
 function normalize(record: StoredStudent): Student {
   const { packageId, items, source, ...rest } = record;
   const normalizedSource = normalizeSource(source);
-  if (items) return { ...rest, items, source: normalizedSource };
+  if (items) {
+    return { ...rest, items: normalizeItems(items), source: normalizedSource };
+  }
   const converted = emptyItems();
   if (isPackageId(packageId)) converted[packageId] = 1;
   return { ...rest, items: converted, source: normalizedSource };
@@ -276,9 +293,10 @@ const fileStore: StudentStore = {
     withFile(async (students) => {
       const current = students.find((s) => s.id === id);
       if (!current) return null;
+      const step = lessonAdjustStep(current, delta);
       const updated = {
         ...current,
-        lessonsCompleted: clampLessons(current.lessonsCompleted + delta, current.totalLessons),
+        lessonsCompleted: clampLessons(current.lessonsCompleted + step, current.totalLessons),
       };
       await writeFile(students.map((s) => (s.id === id ? updated : s)));
       return updated;

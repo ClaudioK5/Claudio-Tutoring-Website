@@ -56,6 +56,31 @@ export const PRICING_PACKAGES = [
 export type PackageId = (typeof PRICING_PACKAGES)[number]["id"];
 
 /**
+ * Extra lesson types for the admin dashboard only (not shown on the public Prezzi section).
+ * Example: a one-off 1h30 session.
+ */
+export const ADMIN_ONLY_PACKAGES = [
+  {
+    id: "single-90",
+    name: "Lezione 1 ora e mezza",
+    hours: 1.5,
+    value: 37.5,
+    description: "Lezione individuale da 90 minuti (caso raro).",
+    featured: false,
+  },
+] as const;
+
+export type AdminPackageId =
+  | PackageId
+  | (typeof ADMIN_ONLY_PACKAGES)[number]["id"];
+
+/** All packages the admin can assign to a student. */
+export const ADMIN_PRICING_PACKAGES = [
+  ...PRICING_PACKAGES,
+  ...ADMIN_ONLY_PACKAGES,
+] as const;
+
+/**
  * URL centrale per i CTA di prenotazione (es. Google Calendar Appointment Schedule).
  * Se vuoto, i pulsanti aprono il form di contatto.
  */

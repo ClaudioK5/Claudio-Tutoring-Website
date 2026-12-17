@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ADDITIONAL_SUBJECTS, SUBJECTS, type PackageId } from "@/lib/constants";
+import { ADDITIONAL_SUBJECTS, SUBJECTS } from "@/lib/constants";
 import {
   createStudentAction,
   deleteStudentAction,
@@ -18,6 +18,7 @@ import {
   itemLabel,
   summarizeItems,
   type ItemCounts,
+  type PackageId,
   type SourceId,
   type Student,
 } from "@/lib/admin/students";

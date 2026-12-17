@@ -1,9 +1,23 @@
-import { PRICING_PACKAGES, type PackageId } from "@/lib/constants";
+import {
+  ADMIN_PRICING_PACKAGES,
+  type AdminPackageId,
+} from "@/lib/constants";
 
-export const ITEM_ORDER: PackageId[] = ["single", "pack-5", "pack-10"];
+export type PackageId = AdminPackageId;
+
+export const ITEM_ORDER: PackageId[] = [
+  "single",
+  "single-90",
+  "pack-5",
+  "pack-10",
+];
 
 export const ITEM_LABELS: Record<PackageId, { one: string; many: string }> = {
   single: { one: "individual lesson", many: "individual lessons" },
+  "single-90": {
+    one: "1.5-hour lesson",
+    many: "1.5-hour lessons",
+  },
   "pack-5": { one: "5-hour package", many: "5-hour packages" },
   "pack-10": { one: "10-hour package", many: "10-hour packages" },
 };
@@ -57,17 +71,32 @@ export type StudentInput = {
 };
 
 export function emptyItems(): ItemCounts {
-  return { single: 0, "pack-5": 0, "pack-10": 0 };
+  return { single: 0, "single-90": 0, "pack-5": 0, "pack-10": 0 };
+}
+
+/** Fills missing package keys (e.g. students saved before single-90 existed). */
+export function normalizeItems(
+  items: Partial<Record<string, number>> | null | undefined,
+): ItemCounts {
+  const base = emptyItems();
+  if (!items) return base;
+  for (const id of ITEM_ORDER) {
+    const n = items[id];
+    if (typeof n === "number" && Number.isFinite(n) && n > 0) {
+      base[id] = Math.min(MAX_ITEM_COUNT, Math.floor(n));
+    }
+  }
+  return base;
 }
 
 export function getPackage(id: PackageId) {
-  const pkg = PRICING_PACKAGES.find((p) => p.id === id);
+  const pkg = ADMIN_PRICING_PACKAGES.find((p) => p.id === id);
   if (!pkg) throw new Error(`Unknown package: ${id}`);
   return pkg;
 }
 
 export function isPackageId(value: unknown): value is PackageId {
-  return PRICING_PACKAGES.some((p) => p.id === value);
+  return ADMIN_PRICING_PACKAGES.some((p) => p.id === value);
 }
 
 export function isSourceId(value: unknown): value is SourceId {
@@ -114,6 +143,35 @@ export function googleAdsMetrics(students: Student[]) {
 export function clampLessons(value: number, total: number) {
   return Math.min(Math.max(value, 0), total);
 }
+
+/**
+ * How much to add/remove when tapping +/- on the dashboard.
+ * Prefer 1.5h steps when the student bought 90-min lessons, so one tap
+ * can complete a full “lesson and a half” session.
+ */
+export function lessonAdjustStep(
+  student: Pick<Student, "items" | "totalLessons" | "lessonsCompleted">,
+  delta: number,
+): number {
+  if (delta === 0) return 0;
+  const done = student.lessonsCompleted;
+  const total = student.totalLessons;
+  const rem = total - done;
+  const has90 = (student.items["single-90"] ?? 0) > 0;
+
+  if (delta > 0) {
+    if (rem <= 0) return 0;
+    if (has90 && rem >= 1.5) return 1.5;
+    if (rem < 1) return rem;
+    return 1;
+  }
+
+  if (done <= 0) return 0;
+  if (has90 && done >= 1.5) return -1.5;
+  if (done < 1) return -done;
+  return -1;
+}
+
 
 export function formatEuro(value: number) {
   return `€${value.toLocaleString("it-IT", {
