@@ -79,6 +79,91 @@ function pdfPreviewPages(
 
 export const ESERCIZIARI_PRODUCTS: readonly EserciziarioProduct[] = [
   {
+    slug: "autovalori-autovettori-diagonalizzazione",
+    title: "Autovalori, Autovettori e Diagonalizzazione",
+    category: "algebra-lineare",
+    subjectLabel: "Algebra Lineare",
+    exerciseCount: 20,
+    difficulty: "Crescente",
+    format: "PDF",
+    priceEuro: 5.9,
+    status: "live",
+    shortDescription:
+      "20 esercizi: autospazi, molteplicità, matrici P e D.",
+    description:
+      "Una raccolta di 20 esercizi a difficoltà crescente su autovalori, autovettori, autospazi e diagonalizzazione: matrici 2×2, 3×3 e 4×4, molteplicità algebriche e geometriche, e costruzione di P e D. Tracce e svolgimenti separati, pensati per l'esame di Algebra Lineare.",
+    topics: [
+      "Polinomio caratteristico e autovalori",
+      "Autospazi e molteplicità",
+      "Diagonalizzazione su R",
+      "Matrici P e D",
+      "Casi con parametro e ordine 4",
+    ],
+    includes: [
+      "20 esercizi a difficoltà crescente",
+      "Soluzioni complete passo dopo passo",
+      "Formato PDF scaricabile dopo l'acquisto",
+      "Ideale per ripasso e preparazione all'esame di Algebra Lineare",
+    ],
+    coverAccent: "#1D4ED8",
+    coverLabel: "AL",
+    coverImage: "/images/cover-autovalori-autovettori-diagonalizzazione.jpg",
+    privatePdfKey:
+      "ClaudioTutoring_20_Autovalori_Autovettori_Diagonalizzazione.pdf",
+    previewAvailable: true,
+    bookPreview: [
+      {
+        kind: "cover",
+        src: "/images/cover-autovalori-autovettori-diagonalizzazione.jpg",
+        label: "Copertina",
+      },
+      ...pdfPreviewPages("autovalori-autovettori-diagonalizzazione", 14),
+      { kind: "cta" },
+    ],
+  },
+  {
+    slug: "integrali-doppi",
+    title: "Integrali Doppi",
+    category: "analisi-2",
+    subjectLabel: "Analisi 2",
+    exerciseCount: 25,
+    difficulty: "Crescente",
+    format: "PDF",
+    priceEuro: 5.9,
+    status: "live",
+    shortDescription:
+      "25 esercizi: domini, coordinate polari e Jacobiano.",
+    description:
+      "Una raccolta di 25 esercizi a difficoltà crescente sugli integrali doppi: domini rettangolari e normali, ricostruzione di regioni, inversione dell'ordine di integrazione, coordinate polari e cambi di variabili. Tracce e svolgimenti separati, pensati per l'esame di Analisi Matematica II.",
+    topics: [
+      "Domini rettangolari e normali",
+      "Ricostruzione del dominio e inversione dell'ordine",
+      "Coordinate polari",
+      "Jacobiano e cambi di variabili",
+      "Aree e integrali su regioni avanzate",
+    ],
+    includes: [
+      "25 esercizi a difficoltà crescente",
+      "Soluzioni complete passo dopo passo",
+      "Formato PDF scaricabile dopo l'acquisto",
+      "Ideale per ripasso e preparazione all'esame di Analisi 2",
+    ],
+    coverAccent: "#7C3AED",
+    coverLabel: "A2",
+    coverImage: "/images/cover-integrali-doppi.jpg",
+    privatePdfKey: "ClaudioTutoring_25_Integrali_Doppi.pdf",
+    previewAvailable: true,
+    bookPreview: [
+      {
+        kind: "cover",
+        src: "/images/cover-integrali-doppi.jpg",
+        label: "Copertina",
+      },
+      ...pdfPreviewPages("integrali-doppi", 12),
+      { kind: "cta" },
+    ],
+  },
+  {
     slug: "campo-elettrico-distribuzioni-carica",
     title: "Campo Elettrico e Distribuzioni di Carica",
     category: "fisica",

@@ -3,6 +3,9 @@
  * slug prodotto → nome file esatto su R2.
  */
 export const ESERCIZIARI_R2_KEYS: Record<string, string> = {
+  "autovalori-autovettori-diagonalizzazione":
+    "ClaudioTutoring_20_Autovalori_Autovettori_Diagonalizzazione.pdf",
+  "integrali-doppi": "ClaudioTutoring_25_Integrali_Doppi.pdf",
   "campo-elettrico-distribuzioni-carica":
     "ClaudioTutoring_30_Esercizi_Elettrostatica.pdf",
   "equazioni-disequazioni-goniometriche":
