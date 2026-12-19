@@ -18,7 +18,7 @@ const SORT_OPTIONS: { id: SortId; label: string }[] = [
   { id: "prezzo-desc", label: "Prezzo ↓" },
 ];
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 9;
 
 function parsePage(value: string | null) {
   const n = Number(value);
@@ -41,7 +41,7 @@ function normalize(text: string) {
 }
 
 /**
- * Catalogo eserciziari — ricerca, filtri materia, ordinamento, pagine da 10.
+ * Catalogo eserciziari — ricerca, filtri materia, ordinamento, pagine da 9.
  * Sync URL: ?q= & ?cat= & ?sort= & ?page=
  */
 export function Catalog({ isTutoringStudent = false }: { isTutoringStudent?: boolean }) {
