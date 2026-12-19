@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ESERCIZIARI_CATEGORIES,
@@ -18,6 +18,13 @@ const SORT_OPTIONS: { id: SortId; label: string }[] = [
   { id: "prezzo-desc", label: "Prezzo ↓" },
 ];
 
+const PAGE_SIZE = 10;
+
+function parsePage(value: string | null) {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 1 ? n : 1;
+}
+
 function isCategoryId(value: string | null): value is EserciziarioCategoryId {
   return ESERCIZIARI_CATEGORIES.some((c) => c.id === value);
 }
@@ -34,8 +41,8 @@ function normalize(text: string) {
 }
 
 /**
- * Catalogo eserciziari — ricerca, filtri materia, ordinamento.
- * Sync URL: ?q= & ?cat= & ?sort=
+ * Catalogo eserciziari — ricerca, filtri materia, ordinamento, pagine da 10.
+ * Sync URL: ?q= & ?cat= & ?sort= & ?page=
  */
 export function Catalog({ isTutoringStudent = false }: { isTutoringStudent?: boolean }) {
   const router = useRouter();
@@ -46,6 +53,7 @@ export function Catalog({ isTutoringStudent = false }: { isTutoringStudent?: boo
   const initialQ = searchParams.get("q") ?? "";
   const initialCat = searchParams.get("cat");
   const initialSort = searchParams.get("sort");
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   const [query, setQuery] = useState(initialQ);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQ);
@@ -55,35 +63,12 @@ export function Catalog({ isTutoringStudent = false }: { isTutoringStudent?: boo
   const [sort, setSort] = useState<SortId>(
     isSortId(initialSort) ? initialSort : "recenti",
   );
+  const [page, setPage] = useState(() => parsePage(searchParams.get("page")));
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedQuery(query), 160);
     return () => window.clearTimeout(t);
   }, [query]);
-
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
-    if (category !== "all") params.set("cat", category);
-    if (sort !== "recenti") params.set("sort", sort);
-    const qs = params.toString();
-    const next = qs ? `${pathname}?${qs}` : pathname;
-    const current = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
-    if (next === current) return;
-    startTransition(() => {
-      router.replace(next, { scroll: false });
-    });
-  }, [debouncedQuery, category, sort, pathname, router, searchParams]);
-
-  const categoriesWithProducts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const p of ESERCIZIARI_PRODUCTS) {
-      counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
-    }
-    return ESERCIZIARI_CATEGORIES.filter(
-      (c) => c.id === "all" || (counts.get(c.id) ?? 0) > 0,
-    );
-  }, []);
 
   const products = useMemo(() => {
     const q = normalize(debouncedQuery.trim());
@@ -115,16 +100,60 @@ export function Catalog({ isTutoringStudent = false }: { isTutoringStudent?: boo
     return list;
   }, [debouncedQuery, category, sort]);
 
+  const pageCount = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageProducts = products.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+
+  useEffect(() => {
+    if (page !== currentPage) setPage(currentPage);
+  }, [page, currentPage]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (debouncedQuery.trim()) params.set("q", debouncedQuery.trim());
+    if (category !== "all") params.set("cat", category);
+    if (sort !== "recenti") params.set("sort", sort);
+    if (currentPage > 1) params.set("page", String(currentPage));
+    const qs = params.toString();
+    const next = qs ? `${pathname}?${qs}` : pathname;
+    const current = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
+    if (next === current) return;
+    startTransition(() => {
+      router.replace(next, { scroll: false });
+    });
+  }, [debouncedQuery, category, sort, currentPage, pathname, router, searchParams]);
+
+  const categoriesWithProducts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of ESERCIZIARI_PRODUCTS) {
+      counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+    }
+    return ESERCIZIARI_CATEGORIES.filter(
+      (c) => c.id === "all" || (counts.get(c.id) ?? 0) > 0,
+    );
+  }, []);
+
   function onQueryChange(value: string) {
     setQuery(value);
+    setPage(1);
   }
 
   function onCategoryChange(id: EserciziarioCategoryId) {
     setCategory(id);
+    setPage(1);
   }
 
   function onSortChange(id: SortId) {
     setSort(id);
+    setPage(1);
+  }
+
+  function goToPage(next: number) {
+    setPage(next);
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function clearFilters() {
@@ -132,6 +161,7 @@ export function Catalog({ isTutoringStudent = false }: { isTutoringStudent?: boo
     setDebouncedQuery("");
     setCategory("all");
     setSort("recenti");
+    setPage(1);
     startTransition(() => {
       router.replace(pathname, { scroll: false });
     });
@@ -239,14 +269,59 @@ export function Catalog({ isTutoringStudent = false }: { isTutoringStudent?: boo
           </button>
         </div>
       ) : (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((product) => (
-            <ProductCard
-              key={product.slug}
-              product={product}
-              isTutoringStudent={isTutoringStudent}
-            />
-          ))}
+        <div ref={resultsRef} className="scroll-mt-24">
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {pageProducts.map((product) => (
+              <ProductCard
+                key={product.slug}
+                product={product}
+                isTutoringStudent={isTutoringStudent}
+              />
+            ))}
+          </div>
+
+          {pageCount > 1 && (
+            <nav
+              className="mt-10 flex flex-wrap items-center justify-center gap-2"
+              aria-label="Pagine del catalogo"
+            >
+              <button
+                type="button"
+                onClick={() => goToPage(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="rounded-full border border-navy/10 bg-white px-4 py-2 text-sm font-semibold text-navy transition hover:border-navy/20 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Precedente
+              </button>
+              {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => {
+                const active = n === currentPage;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => goToPage(n)}
+                    aria-current={active ? "page" : undefined}
+                    aria-label={`Pagina ${n}`}
+                    className={`min-w-10 rounded-full px-3.5 py-2 text-sm font-semibold transition ${
+                      active
+                        ? "bg-navy text-white shadow-sm"
+                        : "border border-navy/10 bg-white text-slate hover:border-navy/20 hover:text-navy"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => goToPage(currentPage + 1)}
+                disabled={currentPage === pageCount}
+                className="rounded-full border border-navy/10 bg-white px-4 py-2 text-sm font-semibold text-navy transition hover:border-navy/20 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Successiva
+              </button>
+            </nav>
+          )}
         </div>
       )}
     </div>

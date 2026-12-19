@@ -2,10 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import {
-  formatProductPrice,
-  type EserciziarioProduct,
-} from "@/lib/eserciziari";
+import { type EserciziarioProduct } from "@/lib/eserciziari";
 import { BookPreview } from "./BookPreview";
 import { BuyButton } from "./BuyButton";
 import { ProductCover } from "./ProductCover";
@@ -61,39 +58,11 @@ export function ProductCard({
           <MetaBadge>{product.format}</MetaBadge>
         </div>
 
-        <div className="mt-auto pt-5">
-          <div
-            className="relative overflow-hidden rounded-2xl px-4 py-4 sm:px-5 sm:py-5"
-            style={{
-              background: `linear-gradient(145deg, ${product.coverAccent} 0%, #101B36 85%)`,
-            }}
-          >
-            <div
-              className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full opacity-25 blur-2xl"
-              style={{ background: "#C9A45C" }}
-              aria-hidden
-            />
-            <div
-              className="pointer-events-none absolute inset-0 opacity-[0.06] math-grid"
-              aria-hidden
-            />
-            <p className="relative text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-white/65">
-              Prezzo eserciziario
-            </p>
-            <p className="relative mt-1.5 font-sans text-3xl font-bold tracking-tight text-white sm:text-[2.05rem]">
-              {formatProductPrice(product.priceEuro)}
-            </p>
-            <p className="relative mt-1 text-sm text-white/70">
-              Soluzioni passo dopo passo incluse
-            </p>
-          </div>
-
-          <div className="mt-4 space-y-2.5">
-            <BuyButton product={product} isTutoringStudent={isTutoringStudent} />
-            <Link href={href} className="btn-secondary w-full !py-3 !text-sm">
-              Scopri di più
-            </Link>
-          </div>
+        <div className="mt-auto space-y-2.5 pt-5">
+          <BuyButton product={product} isTutoringStudent={isTutoringStudent} />
+          <Link href={href} className="btn-secondary w-full !py-3 !text-sm">
+            Scopri di più
+          </Link>
         </div>
       </div>
 
