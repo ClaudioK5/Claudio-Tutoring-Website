@@ -7,7 +7,7 @@ import type {
   EserciziarioDocumentRow,
 } from "./types";
 
-async function ensureTable() {
+export async function ensureEserciziarioAiTable() {
   await ensurePlatformSchema();
   const sql = getSql();
   await sql`
@@ -37,7 +37,7 @@ async function ensureTable() {
 export async function countEserciziarioAiInMonth(
   userId: string,
 ): Promise<number> {
-  await ensureTable();
+  await ensureEserciziarioAiTable();
   const sql = getSql();
   const rows = (await sql`
     SELECT COUNT(*)::int AS n
@@ -52,7 +52,7 @@ export async function countEserciziarioAiInMonth(
 export async function countEserciziarioAiPreviews(
   userId: string,
 ): Promise<number> {
-  await ensureTable();
+  await ensureEserciziarioAiTable();
   const sql = getSql();
   const rows = (await sql`
     SELECT COUNT(*)::int AS n
@@ -69,7 +69,7 @@ export async function saveEserciziarioAiDocument(input: {
   pageCount: number;
   isPreview: boolean;
 }): Promise<string> {
-  await ensureTable();
+  await ensureEserciziarioAiTable();
   const sql = getSql();
   const id = randomUUID();
   const m = input.meta;
@@ -99,7 +99,7 @@ export async function listEserciziarioAiDocuments(
   userId: string,
   limit = 30,
 ): Promise<EserciziarioDocumentRow[]> {
-  await ensureTable();
+  await ensureEserciziarioAiTable();
   const sql = getSql();
   const rows = (await sql`
     SELECT id, user_id, title, subject, topic, difficulty, exercise_count,
@@ -144,7 +144,7 @@ export async function getEserciziarioAiDocumentForUser(
   userId: string,
   id: string,
 ): Promise<{ row: EserciziarioDocumentRow; meta: EserciziarioDocumentMeta } | null> {
-  await ensureTable();
+  await ensureEserciziarioAiTable();
   const sql = getSql();
   const rows = (await sql`
     SELECT id, user_id, title, subject, topic, difficulty, exercise_count,

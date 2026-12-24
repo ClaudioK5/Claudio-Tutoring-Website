@@ -1,9 +1,12 @@
 import { redirect } from "next/navigation";
 import { Dashboard } from "@/components/admin/Dashboard";
+import { PlatformActivityPanel } from "@/components/admin/PlatformActivityPanel";
 import { PlatformUsersPanel } from "@/components/admin/PlatformUsersPanel";
 import { isAuthenticated } from "@/lib/admin/session";
 import { getStorageMode, getStore } from "@/lib/admin/store";
 import type { Student } from "@/lib/admin/students";
+import { getPlatformActivityOverview } from "@/lib/platform/activity";
+import type { PlatformActivityOverview } from "@/lib/platform/activity-types";
 import { isPlatformDbConfigured } from "@/lib/platform/db";
 import { listActivationCodes } from "@/lib/platform/codes";
 import type { ActivationCode, PlatformUser } from "@/lib/platform/types";
@@ -27,12 +30,20 @@ export default async function AdminPage() {
 
   let platformUsers: PlatformUser[] = [];
   let platformCodes: ActivationCode[] = [];
+  let activity: PlatformActivityOverview | null = null;
+  let activityError: string | null = null;
   if (isPlatformDbConfigured()) {
     try {
       platformUsers = await listPlatformUsers();
       platformCodes = await listActivationCodes();
     } catch (err) {
       console.error("[admin] platform users", err);
+    }
+    try {
+      activity = await getPlatformActivityOverview();
+    } catch (err) {
+      console.error("[admin] platform activity", err);
+      activityError = "Couldn't load user activity from the database. Refresh and try again.";
     }
   }
 
@@ -41,6 +52,7 @@ export default async function AdminPage() {
       <Dashboard initialStudents={students} storageMode={storageMode} loadError={loadError} />
       {isPlatformDbConfigured() && (
         <div className="container-page pb-12">
+          <PlatformActivityPanel overview={activity} loadError={activityError} />
           <PlatformUsersPanel initialUsers={platformUsers} initialCodes={platformCodes} />
         </div>
       )}

@@ -6,6 +6,7 @@ import {
   listActivationCodes,
   revokeActivationCode,
 } from "./codes";
+import { getPlatformUserActivityDetail } from "./activity";
 import { listPlatformUsers, setAccessLevel } from "./users";
 import type { AccessLevel } from "./types";
 
@@ -38,4 +39,9 @@ export async function adminRevokeCode(id: string) {
 export async function adminSetAccessLevel(userId: string, level: AccessLevel) {
   await requireAdmin();
   return setAccessLevel(userId, level);
+}
+
+export async function adminGetUserActivity(userId: string) {
+  await requireAdmin();
+  return getPlatformUserActivityDetail(userId);
 }

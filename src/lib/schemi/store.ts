@@ -6,7 +6,7 @@ import type { SchemaDocType, SchemaDocument, SchemaDocumentRow } from "./types";
 
 export type { SchemaDocumentRow };
 
-async function ensureSchemaDocumentsTable() {
+export async function ensureSchemaDocumentsTable() {
   await ensurePlatformSchema();
   const sql = getSql();
   await sql`
