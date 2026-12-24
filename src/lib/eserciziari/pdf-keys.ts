@@ -3,6 +3,13 @@
  * slug prodotto → nome file esatto su R2.
  */
 export const ESERCIZIARI_R2_KEYS: Record<string, string> = {
+  "limiti-forma-indeterminata-0-0":
+    "ClaudioTutoring_30_Limiti_Forma_Indeterminata_0_su_0.pdf",
+  "flusso-gauss-conduttori": "ClaudioTutoring_30_Esercizi_Gauss_e_Conduttori.pdf",
+  "pendolo-fisico-dinamica-rotazionale":
+    "ClaudioTutoring_26_Esercizi_Pendolo_Fisico_e_Dinamica_Rotazionale.pdf",
+  "integrali-funzioni-due-variabili":
+    "ClaudioTutoring_41_Esercizi_Integrali_e_Funzioni_due_Variabili.pdf",
   "autovalori-autovettori-diagonalizzazione":
     "ClaudioTutoring_20_Autovalori_Autovettori_Diagonalizzazione.pdf",
   "integrali-doppi": "ClaudioTutoring_25_Integrali_Doppi.pdf",
