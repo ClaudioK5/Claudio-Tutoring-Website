@@ -9,6 +9,7 @@ import {
   MAX_ITEM_COUNT,
   emptyItems,
   isSourceId,
+  MAX_LESSON_COMMENT,
   summarizeItems,
   type Student,
   type StudentInput,
@@ -133,5 +134,24 @@ export async function adjustLessonsAction(
     if (delta !== 1 && delta !== -1) return { ok: false, error: "Invalid change." };
     const student = await getStore().adjustLessons(String(id), delta);
     return student ? { ok: true, data: student } : { ok: false, error: "Student not found." };
+  });
+}
+
+export async function saveLessonCommentAction(
+  studentId: string,
+  logId: string,
+  comment: string,
+): Promise<ActionResult<Student>> {
+  return guarded(async () => {
+    const trimmed = comment.trim();
+    if (trimmed.length > MAX_LESSON_COMMENT) {
+      return { ok: false, error: "Comment is too long." };
+    }
+    const student = await getStore().saveLessonComment(
+      String(studentId),
+      String(logId),
+      trimmed || null,
+    );
+    return student ? { ok: true, data: student } : { ok: false, error: "Lesson not found." };
   });
 }

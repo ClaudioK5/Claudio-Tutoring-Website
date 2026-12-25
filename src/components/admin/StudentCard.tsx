@@ -12,6 +12,7 @@ import {
   isSameRomeDay,
   itemLabel,
   sourceLabel,
+  MAX_LESSON_COMMENT,
   type Student,
 } from "@/lib/admin/students";
 
@@ -20,9 +21,20 @@ type Props = {
   index: number;
   onAdjust: (delta: 1 | -1) => void;
   onEdit: () => void;
+  noteLogId?: string | null;
+  onSaveNote?: (comment: string) => void;
+  onSkipNote?: () => void;
 };
 
-export function StudentCard({ student, index, onAdjust, onEdit }: Props) {
+export function StudentCard({
+  student,
+  index,
+  onAdjust,
+  onEdit,
+  noteLogId = null,
+  onSaveNote,
+  onSkipNote,
+}: Props) {
   const { lessonsCompleted: done, totalLessons: total } = student;
   const remaining = total - done;
   const finished = remaining === 0;
@@ -31,6 +43,7 @@ export function StudentCard({ student, index, onAdjust, onEdit }: Props) {
   const history = student.lessonHistory ?? [];
   const lastMarked = history[0] ?? null;
   const [historyOpen, setHistoryOpen] = useState(false);
+  const showNotePrompt = Boolean(noteLogId && lastMarked?.id === noteLogId);
 
   function handleAddLesson() {
     if (lastMarked && isSameRomeDay(lastMarked.createdAt)) {
@@ -145,6 +158,20 @@ export function StudentCard({ student, index, onAdjust, onEdit }: Props) {
             : "No lesson marked yet"}
       </p>
 
+      {lastMarked?.comment && !showNotePrompt && (
+        <p className="mt-2 text-center text-xs leading-relaxed text-slate-500">
+          Last note: {lastMarked.comment}
+        </p>
+      )}
+
+      {showNotePrompt && noteLogId && (
+        <LessonNoteForm
+          key={noteLogId}
+          onSave={(comment) => onSaveNote?.(comment)}
+          onSkip={() => onSkipNote?.()}
+        />
+      )}
+
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
         <div
           className="h-full rounded-full bg-gradient-to-r from-[#1D3F8F] to-emerald-500 transition-[width] duration-500 ease-out"
@@ -189,13 +216,18 @@ export function StudentCard({ student, index, onAdjust, onEdit }: Props) {
             ) : (
               <ul className="space-y-2">
                 {history.map((entry) => (
-                  <li key={entry.id} className="flex items-center justify-between gap-3 text-xs">
-                    <span className="font-medium text-[#0B1E3F]">
-                      {formatLessonWhen(entry.createdAt)}
-                    </span>
-                    <span className="tabular-nums text-slate-500">
-                      {formatLessonHours(entry.hours)}
-                    </span>
+                  <li key={entry.id} className="text-xs">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-medium text-[#0B1E3F]">
+                        {formatLessonWhen(entry.createdAt)}
+                      </span>
+                      <span className="tabular-nums text-slate-500">
+                        {formatLessonHours(entry.hours)}
+                      </span>
+                    </div>
+                    {entry.comment && (
+                      <p className="mt-1 leading-relaxed text-slate-500">{entry.comment}</p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -226,5 +258,53 @@ export function StudentCard({ student, index, onAdjust, onEdit }: Props) {
         Add lessons
       </button>
     </article>
+  );
+}
+
+function LessonNoteForm({
+  onSave,
+  onSkip,
+}: {
+  onSave: (comment: string) => void;
+  onSkip: () => void;
+}) {
+  const [note, setNote] = useState("");
+
+  return (
+    <form
+      className="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave(note);
+      }}
+    >
+      <label className="block text-xs font-semibold text-emerald-800">
+        Optional note for this lesson
+        <textarea
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          maxLength={MAX_LESSON_COMMENT}
+          rows={2}
+          autoFocus
+          placeholder="Es. 2 lezioni svolte (2 ore) oggi"
+          className="mt-2 w-full resize-none rounded-xl border border-emerald-100 bg-white px-3 py-2 text-sm text-[#0B1E3F] outline-none focus:border-emerald-300"
+        />
+      </label>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="submit"
+          className="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white"
+        >
+          Save note
+        </button>
+        <button
+          type="button"
+          onClick={onSkip}
+          className="rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-800"
+        >
+          Skip
+        </button>
+      </div>
+    </form>
   );
 }

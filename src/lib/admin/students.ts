@@ -54,7 +54,10 @@ export type LessonLog = {
   id: string;
   hours: number;
   createdAt: string;
+  comment: string | null;
 };
+
+export const MAX_LESSON_COMMENT = 200;
 
 export type Student = {
   id: string;

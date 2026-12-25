@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { adjustLessonsAction, logout } from "@/lib/admin/actions";
+import { adjustLessonsAction, logout, saveLessonCommentAction } from "@/lib/admin/actions";
 import type { StorageMode } from "@/lib/admin/store";
 import {
   clampLessons,
@@ -27,6 +27,9 @@ export function Dashboard({ initialStudents, storageMode, loadError }: Props) {
   const [students, setStudents] = useState(initialStudents);
   const [modal, setModal] = useState<ModalState>({ open: false });
   const [toast, setToast] = useState<string | null>(null);
+  const [notePrompt, setNotePrompt] = useState<{ studentId: string; logId: string } | null>(
+    null,
+  );
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const canEdit = storageMode !== "none" && !loadError;
@@ -53,6 +56,7 @@ export function Dashboard({ initialStudents, storageMode, loadError }: Props) {
         id: `pending-${student.id}-${student.lessonHistory.length}`,
         hours: step,
         createdAt: new Date().toISOString(),
+        comment: null,
       });
     } else if (optimisticHistory[0]) {
       optimisticHistory.shift();
@@ -71,9 +75,28 @@ export function Dashboard({ initialStudents, storageMode, loadError }: Props) {
         return;
       }
       applyStudent(res.data);
+      if (delta === 1 && res.data.lessonHistory[0]) {
+        setNotePrompt({ studentId: student.id, logId: res.data.lessonHistory[0].id });
+      } else if (delta === -1) {
+        setNotePrompt((current) => (current?.studentId === student.id ? null : current));
+      }
     } catch {
       applyStudent(student);
       showToast("Couldn't save. Check your connection and try again.");
+    }
+  }
+
+  async function saveComment(studentId: string, logId: string, comment: string) {
+    try {
+      const res = await saveLessonCommentAction(studentId, logId, comment);
+      if (!res.ok) {
+        showToast(res.error);
+        return;
+      }
+      applyStudent(res.data);
+      setNotePrompt(null);
+    } catch {
+      showToast("Couldn't save the comment. Check your connection and try again.");
     }
   }
 
@@ -206,7 +229,7 @@ export function Dashboard({ initialStudents, storageMode, loadError }: Props) {
           <div>
             <h2 className="text-2xl font-bold sm:text-3xl">Students</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Tap + after each lesson. History shows when you marked it.
+              Tap + after each lesson. You can add an optional note, then check the dated history.
             </p>
           </div>
           <AddButton disabled={!canEdit} onClick={() => setModal({ open: true, student: null })} />
@@ -234,6 +257,13 @@ export function Dashboard({ initialStudents, storageMode, loadError }: Props) {
                 index={i}
                 onAdjust={(delta) => (canEdit ? adjust(student, delta) : undefined)}
                 onEdit={() => canEdit && setModal({ open: true, student })}
+                noteLogId={notePrompt?.studentId === student.id ? notePrompt.logId : null}
+                onSaveNote={(comment) =>
+                  notePrompt?.studentId === student.id
+                    ? saveComment(student.id, notePrompt.logId, comment)
+                    : undefined
+                }
+                onSkipNote={() => setNotePrompt(null)}
               />
             ))}
           </div>

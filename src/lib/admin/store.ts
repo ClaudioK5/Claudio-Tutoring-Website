@@ -39,6 +39,7 @@ interface StudentStore {
   update(id: string, input: StudentInput): Promise<Student | null>;
   remove(id: string): Promise<boolean>;
   adjustLessons(id: string, delta: number): Promise<Student | null>;
+  saveLessonComment(studentId: string, logId: string, comment: string | null): Promise<Student | null>;
 }
 
 /* ----------------------------- Neon (Postgres) ---------------------------- */
@@ -62,14 +63,17 @@ type LessonLogRow = {
   id: string;
   student_id: string;
   hours: number;
+  comment: string | null;
   created_at: string | Date;
 };
 
 function rowToLog(row: LessonLogRow): LessonLog {
+  const comment = row.comment?.trim() || null;
   return {
     id: row.id,
     hours: Number(row.hours),
     createdAt: new Date(row.created_at).toISOString(),
+    comment,
   };
 }
 
@@ -169,11 +173,12 @@ function neonStore(url: string): StudentStore {
       });
     }
     await lessonLogsReady;
+    await sql`ALTER TABLE lesson_logs ADD COLUMN IF NOT EXISTS comment TEXT`;
   }
 
   async function historyFor(studentId: string) {
     const rows = (await sql`
-      SELECT id, student_id, hours, created_at
+      SELECT id, student_id, hours, comment, created_at
       FROM lesson_logs
       WHERE student_id = ${studentId}
       ORDER BY created_at DESC
@@ -183,7 +188,7 @@ function neonStore(url: string): StudentStore {
 
   async function historyByStudent() {
     const rows = (await sql`
-      SELECT id, student_id, hours, created_at
+      SELECT id, student_id, hours, comment, created_at
       FROM lesson_logs
       ORDER BY created_at DESC
     `) as LessonLogRow[];
@@ -301,6 +306,20 @@ function neonStore(url: string): StudentStore {
 
       return rowToStudent(rows[0], await historyFor(id));
     },
+
+    async saveLessonComment(studentId, logId, comment) {
+      await ensureLessonLogs();
+      const existing = (await sql`SELECT * FROM students WHERE id = ${studentId} LIMIT 1`) as StudentRow[];
+      if (!existing[0]) return null;
+      const updated = (await sql`
+        UPDATE lesson_logs
+        SET comment = ${comment}
+        WHERE id = ${logId} AND student_id = ${studentId}
+        RETURNING id
+      `) as { id: string }[];
+      if (!updated[0]) return null;
+      return rowToStudent(existing[0], await historyFor(studentId));
+    },
   };
 }
 
@@ -319,7 +338,12 @@ type StoredStudent = Omit<Student, "items" | "lessonHistory"> & {
 function normalize(record: StoredStudent): Student {
   const { packageId, items, source, lessonHistory, ...rest } = record;
   const normalizedSource = normalizeSource(source);
-  const history = Array.isArray(lessonHistory) ? lessonHistory : [];
+  const history = Array.isArray(lessonHistory)
+    ? lessonHistory.map((entry) => ({
+        ...entry,
+        comment: entry.comment?.trim() || null,
+      }))
+    : [];
   if (items) {
     return {
       ...rest,
@@ -424,6 +448,7 @@ const fileStore: StudentStore = {
           id: randomUUID(),
           hours: step,
           createdAt: new Date().toISOString(),
+          comment: null,
         });
       } else if (step < 0 && history[0]) {
         history.shift();
@@ -434,6 +459,21 @@ const fileStore: StudentStore = {
         lessonHistory: history,
       };
       await writeFile(students.map((s) => (s.id === id ? updated : s)));
+      return updated;
+    }),
+
+  saveLessonComment: (studentId, logId, comment) =>
+    withFile(async (students) => {
+      const current = students.find((s) => s.id === studentId);
+      if (!current) return null;
+      if (!current.lessonHistory.some((entry) => entry.id === logId)) return null;
+      const updated = {
+        ...current,
+        lessonHistory: current.lessonHistory.map((entry) =>
+          entry.id === logId ? { ...entry, comment } : entry,
+        ),
+      };
+      await writeFile(students.map((s) => (s.id === studentId ? updated : s)));
       return updated;
     }),
 };
