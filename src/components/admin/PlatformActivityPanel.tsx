@@ -19,6 +19,7 @@ const KIND_LABEL: Record<ActivityKind, string> = {
   quiz: "Quiz",
   schema: "Schema",
   eserciziario: "Eserciziario",
+  download: "Download",
 };
 
 function formatWhen(iso: string) {
@@ -90,8 +91,8 @@ export function PlatformActivityPanel({ overview, loadError }: Props) {
         </p>
         <h2 className="mt-1 font-display text-2xl text-navy">Cosa fanno gli utenti</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate">
-          Quiz, schemi e formulari, eserciziari personalizzati. I download del catalogo
-          non sono ancora registrati.
+          Quiz, schemi e formulari, eserciziari personalizzati e download del catalogo.
+          Il conteggio parte da quando il tracciamento è stato attivato.
         </p>
       </div>
 
@@ -103,7 +104,7 @@ export function PlatformActivityPanel({ overview, loadError }: Props) {
 
       {overview && (
         <>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <StatCard
               label="Utenti attivi 7 giorni"
               value={overview.activeUsers7d}
@@ -124,6 +125,11 @@ export function PlatformActivityPanel({ overview, loadError }: Props) {
               value={overview.eserciziarioCount}
               hint={`${overview.eserciziarioCount7d} negli ultimi 7 giorni`}
             />
+            <StatCard
+              label="Download catalogo"
+              value={overview.downloadCount}
+              hint={`${overview.downloadCount7d} negli ultimi 7 giorni`}
+            />
           </div>
 
           <h3 className="mt-8 font-display text-lg text-navy">Attività recente</h3>
@@ -133,6 +139,20 @@ export function PlatformActivityPanel({ overview, loadError }: Props) {
             <ul className="mt-3 divide-y divide-navy/5">
               {overview.recent.map((event) => (
                 <ActivityRow key={`${event.kind}-${event.id}`} event={event} showUser />
+              ))}
+            </ul>
+          )}
+
+          <h3 className="mt-8 font-display text-lg text-navy">Download catalogo</h3>
+          {overview.downloads.length === 0 ? (
+            <p className="mt-3 text-sm text-slate">
+              Nessun download registrato ancora. I download precedenti all&apos;attivazione
+              non sono recuperabili.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-navy/5">
+              {overview.downloads.map((event) => (
+                <ActivityRow key={`download-list-${event.id}`} event={event} showUser />
               ))}
             </ul>
           )}
@@ -158,13 +178,14 @@ export function PlatformActivityPanel({ overview, loadError }: Props) {
           )}
 
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[860px] text-left text-sm">
               <thead>
                 <tr className="border-b border-navy/10 text-xs uppercase tracking-wide text-slate">
                   <th className="pb-2 pr-3 font-semibold">Utente</th>
                   <th className="pb-2 pr-3 font-semibold">Quiz</th>
                   <th className="pb-2 pr-3 font-semibold">Schemi</th>
                   <th className="pb-2 pr-3 font-semibold">Eserciziari</th>
+                  <th className="pb-2 pr-3 font-semibold">Download</th>
                   <th className="pb-2 pr-3 font-semibold">Ultimo uso</th>
                   <th className="pb-2 font-semibold">Dettaglio</th>
                 </tr>
@@ -172,7 +193,7 @@ export function PlatformActivityPanel({ overview, loadError }: Props) {
               <tbody>
                 {users.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-6 text-slate">
+                    <td colSpan={7} className="py-6 text-slate">
                       Nessun utente corrisponde alla ricerca.
                     </td>
                   </tr>
@@ -258,6 +279,12 @@ function UserActivityRows({
             </span>
           )}
         </td>
+        <td className="py-3 pr-3 tabular-nums text-navy">
+          {user.downloadCount}
+          {user.downloadCount7d > 0 && (
+            <span className="ml-1 text-xs text-slate">{user.downloadCount7d} in 7g</span>
+          )}
+        </td>
         <td className="py-3 pr-3 text-slate">{formatDay(user.lastActivityAt)}</td>
         <td className="py-3">
           <button
@@ -271,7 +298,7 @@ function UserActivityRows({
       </tr>
       {open && (
         <tr className="border-b border-navy/5 bg-navy/[0.015]">
-          <td colSpan={6} className="px-1 py-4">
+          <td colSpan={7} className="px-1 py-4">
             {pending && <p className="px-2 text-sm text-slate">Carico lo storico…</p>}
             {detail && <UserHistory detail={detail} />}
           </td>
@@ -285,17 +312,19 @@ function UserHistory({ detail }: { detail: PlatformUserActivityDetail }) {
   const empty =
     detail.quizzes.length === 0 &&
     detail.schemi.length === 0 &&
-    detail.eserciziari.length === 0;
+    detail.eserciziari.length === 0 &&
+    detail.downloads.length === 0;
 
   if (empty) {
     return <p className="px-2 text-sm text-slate">Questo account non ha ancora usato gli strumenti.</p>;
   }
 
   return (
-    <div className="grid gap-4 px-2 lg:grid-cols-3">
+    <div className="grid gap-4 px-2 lg:grid-cols-4">
       <HistoryColumn title="Quiz" events={detail.quizzes} />
       <HistoryColumn title="Schemi" events={detail.schemi} />
       <HistoryColumn title="Eserciziari" events={detail.eserciziari} />
+      <HistoryColumn title="Download" events={detail.downloads} />
     </div>
   );
 }
@@ -342,7 +371,7 @@ function ActivityRow({
         <p className="font-medium text-navy">{event.title}</p>
         <p className="mt-0.5 text-xs text-slate">
           {showUser ? `${event.userName || event.userEmail} · ` : ""}
-          {event.detail}
+          {event.detail ?? ""}
         </p>
       </div>
       <div className="text-right">

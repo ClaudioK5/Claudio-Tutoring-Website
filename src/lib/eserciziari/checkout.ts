@@ -1,4 +1,5 @@
 import "server-only";
+import { auth } from "@/auth";
 import { getProductBySlug } from "@/lib/eserciziari";
 import { getR2KeyForSlug } from "./pdf-keys";
 import { createR2DownloadUrl, isR2Configured } from "./r2";
@@ -50,6 +51,7 @@ export async function startEserciziarioCheckout(slug: string): Promise<CheckoutS
   }
 
   const origin = getSiteOrigin();
+  const sessionUser = await auth();
 
   try {
     const stripe = getStripe();
@@ -59,11 +61,13 @@ export async function startEserciziarioCheckout(slug: string): Promise<CheckoutS
       allow_promotion_codes: true,
       success_url: `${origin}/eserciziari/acquisto/successo?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/eserciziari/${product.slug}?checkout=annullato`,
+      customer_email: sessionUser?.user?.email ?? undefined,
       metadata: {
         slug: product.slug,
         productTitle: product.title,
         subjectLabel: product.subjectLabel,
         pdfKey: product.privatePdfKey ?? getR2KeyForSlug(product.slug) ?? "",
+        userId: sessionUser?.user?.id ?? "",
       },
       payment_intent_data: {
         metadata: {

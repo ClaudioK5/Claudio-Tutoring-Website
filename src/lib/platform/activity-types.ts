@@ -1,11 +1,11 @@
 import type { AccessLevel } from "./types";
 
-export type ActivityKind = "quiz" | "schema" | "eserciziario";
+export type ActivityKind = "quiz" | "schema" | "eserciziario" | "download";
 
 export type PlatformActivityEvent = {
   id: string;
   kind: ActivityKind;
-  userId: string;
+  userId: string | null;
   userName: string | null;
   userEmail: string;
   title: string;
@@ -25,6 +25,8 @@ export type PlatformUserActivity = {
   schemaCount7d: number;
   eserciziarioCount: number;
   eserciziarioCount7d: number;
+  downloadCount: number;
+  downloadCount7d: number;
   lastActivityAt: string | null;
 };
 
@@ -37,12 +39,16 @@ export type PlatformActivityOverview = {
   schemaCount7d: number;
   eserciziarioCount: number;
   eserciziarioCount7d: number;
+  downloadCount: number;
+  downloadCount7d: number;
   users: PlatformUserActivity[];
   recent: PlatformActivityEvent[];
+  downloads: PlatformActivityEvent[];
 };
 
 export type PlatformUserActivityDetail = {
   quizzes: PlatformActivityEvent[];
   schemi: PlatformActivityEvent[];
   eserciziari: PlatformActivityEvent[];
+  downloads: PlatformActivityEvent[];
 };

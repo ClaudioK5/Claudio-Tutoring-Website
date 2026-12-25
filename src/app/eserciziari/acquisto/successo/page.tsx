@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ShopChrome } from "@/components/eserciziari/ShopChrome";
 import { createTimedDownloadUrlForSlug } from "@/lib/eserciziari/checkout";
+import { saveCatalogDownload } from "@/lib/eserciziari/downloads";
 import { isR2Configured } from "@/lib/eserciziari/r2";
 import { getStripe, isStripeConfigured } from "@/lib/eserciziari/stripe";
 
@@ -34,6 +35,19 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps) {
           if (!downloadUrl) {
             downloadError =
               "Non siamo riusciti a generare il link di download. Scrivi a Claudio con la ricevuta Stripe.";
+          } else {
+            try {
+              await saveCatalogDownload({
+                userId: session.metadata?.userId || null,
+                email,
+                slug,
+                title,
+                source: "purchase",
+                stripeSessionId: sessionId,
+              });
+            } catch (err) {
+              console.error("[eserciziari/download-log]", err);
+            }
           }
         }
       }

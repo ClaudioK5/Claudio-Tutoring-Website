@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ensureCatalogDownloadsTable } from "@/lib/eserciziari/downloads";
 import { ensureEserciziarioAiTable } from "@/lib/eserciziari-ai/store";
 import { ensureSchemaDocumentsTable } from "@/lib/schemi/store";
 import { ensurePlatformSchema, getSql } from "./db";
@@ -56,6 +57,16 @@ type EserciziarioRow = {
   created_at: string | Date;
 };
 
+type DownloadRow = {
+  id: string;
+  user_id: string | null;
+  email: string | null;
+  slug: string;
+  title: string;
+  source: string;
+  created_at: string | Date;
+};
+
 function toIso(value: string | Date) {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
@@ -73,6 +84,7 @@ async function ensureActivityTables() {
   await ensurePlatformSchema();
   await ensureSchemaDocumentsTable();
   await ensureEserciziarioAiTable();
+  await ensureCatalogDownloadsTable();
 }
 
 function quizEvent(
@@ -136,6 +148,38 @@ function eserciziarioEvent(
   };
 }
 
+function downloadEvent(
+  row: DownloadRow,
+  user: Pick<UserRow, "id" | "name" | "email"> | null,
+): PlatformActivityEvent {
+  const sourceLabel = row.source === "purchase" ? "Acquisto" : "Incluso nelle lezioni";
+  return {
+    id: row.id,
+    kind: "download",
+    userId: user?.id ?? row.user_id,
+    userName: user?.name ?? null,
+    userEmail: user?.email ?? row.email ?? "Senza account",
+    title: row.title,
+    detail: sourceLabel,
+    createdAt: toIso(row.created_at),
+  };
+}
+
+function resolveDownloadUser(
+  row: DownloadRow,
+  usersById: Map<string, UserRow>,
+  usersByEmail: Map<string, UserRow>,
+) {
+  if (row.user_id) {
+    const byId = usersById.get(row.user_id);
+    if (byId) return byId;
+  }
+  if (row.email) {
+    return usersByEmail.get(row.email.trim().toLowerCase()) ?? null;
+  }
+  return null;
+}
+
 export async function getPlatformActivityOverview(): Promise<PlatformActivityOverview> {
   await ensureActivityTables();
   const sql = getSql();
@@ -161,8 +205,14 @@ export async function getPlatformActivityOverview(): Promise<PlatformActivityOve
     FROM eserciziario_ai_documents
     ORDER BY created_at DESC
   `) as EserciziarioRow[];
+  const downloads = (await sql`
+    SELECT id, user_id, email, slug, title, source, created_at
+    FROM catalog_downloads
+    ORDER BY created_at DESC
+  `) as DownloadRow[];
 
   const usersById = new Map(users.map((u) => [u.id, u]));
+  const usersByEmail = new Map(users.map((u) => [u.email.trim().toLowerCase(), u]));
   const activity = new Map<string, PlatformUserActivity>(
     users.map((u) => [
       u.id,
@@ -178,6 +228,8 @@ export async function getPlatformActivityOverview(): Promise<PlatformActivityOve
         schemaCount7d: 0,
         eserciziarioCount: 0,
         eserciziarioCount7d: 0,
+        downloadCount: 0,
+        downloadCount7d: 0,
         lastActivityAt: null,
       },
     ]),
@@ -218,6 +270,20 @@ export async function getPlatformActivityOverview(): Promise<PlatformActivityOve
     recent.push(event);
   }
 
+  const downloadEvents: PlatformActivityEvent[] = [];
+  for (const row of downloads) {
+    const user = resolveDownloadUser(row, usersById, usersByEmail);
+    const event = downloadEvent(row, user);
+    downloadEvents.push(event);
+    recent.push(event);
+    if (!user) continue;
+    const stats = activity.get(user.id);
+    if (!stats) continue;
+    stats.downloadCount += 1;
+    if (isWithinDays(event.createdAt, 7, now)) stats.downloadCount7d += 1;
+    stats.lastActivityAt = laterIso(stats.lastActivityAt, event.createdAt);
+  }
+
   recent.sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
@@ -242,8 +308,13 @@ export async function getPlatformActivityOverview(): Promise<PlatformActivityOve
     eserciziarioCount7d: eserciziari.filter((e) =>
       isWithinDays(toIso(e.created_at), 7, now),
     ).length,
+    downloadCount: downloads.length,
+    downloadCount7d: downloads.filter((d) =>
+      isWithinDays(toIso(d.created_at), 7, now),
+    ).length,
     users: userRows,
     recent: recent.slice(0, 25),
+    downloads: downloadEvents.slice(0, 40),
   };
 }
 
@@ -283,10 +354,19 @@ export async function getPlatformUserActivityDetail(
     ORDER BY created_at DESC
     LIMIT 20
   `) as EserciziarioRow[];
+  const downloads = (await sql`
+    SELECT id, user_id, email, slug, title, source, created_at
+    FROM catalog_downloads
+    WHERE user_id = ${userId}
+       OR (user_id IS NULL AND email = ${user.email.trim().toLowerCase()})
+    ORDER BY created_at DESC
+    LIMIT 20
+  `) as DownloadRow[];
 
   return {
     quizzes: quizzes.map((row) => quizEvent(row, user)),
     schemi: schemi.map((row) => schemaEvent(row, user)),
     eserciziari: eserciziari.map((row) => eserciziarioEvent(row, user)),
+    downloads: downloads.map((row) => downloadEvent(row, user)),
   };
 }

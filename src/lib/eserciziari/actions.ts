@@ -6,6 +6,7 @@ import {
   createTimedDownloadUrlForSlug,
   startEserciziarioCheckout,
 } from "./checkout";
+import { saveCatalogDownload } from "./downloads";
 
 export async function requestEserciziarioCheckout(slug: string) {
   return startEserciziarioCheckout(slug);
@@ -36,6 +37,16 @@ export async function requestStudentFreeDownload(slug: string) {
       error: "Impossibile generare il link. Riprova o contatta Claudio.",
       needAuth: false,
     };
+  }
+  try {
+    await saveCatalogDownload({
+      userId: user.id,
+      email: user.email,
+      slug,
+      source: "student",
+    });
+  } catch (err) {
+    console.error("[eserciziari/download-log]", err);
   }
   return { ok: true as const, downloadUrl: url };
 }
