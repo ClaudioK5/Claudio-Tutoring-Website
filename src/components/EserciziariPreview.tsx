@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ESERCIZIARI_PRODUCTS,
   formatProductPrice,
+  getHomepageEserciziari,
   type EserciziarioProduct,
 } from "@/lib/eserciziari";
 import { BookPreview } from "./eserciziari/BookPreview";
@@ -16,7 +17,8 @@ import { Reveal } from "./Reveal";
  * Copertine centrate + frecce grandi ai lati per scorrere facilmente.
  */
 export function EserciziariPreview() {
-  const products = ESERCIZIARI_PRODUCTS;
+  const products = getHomepageEserciziari();
+  const remainingCount = Math.max(0, ESERCIZIARI_PRODUCTS.length - products.length);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -35,7 +37,7 @@ export function EserciziariPreview() {
     setCanPrev(!fits && el.scrollLeft > 4);
     setCanNext(!fits && el.scrollLeft < max - 4);
 
-    const items = el.querySelectorAll<HTMLElement>("[data-shelf-cover]");
+    const items = el.querySelectorAll<HTMLElement>("[data-shelf-item]");
     if (!items.length) return;
     const anchor = el.scrollLeft + 24;
     let closest = 0;
@@ -47,8 +49,8 @@ export function EserciziariPreview() {
         closest = i;
       }
     });
-    setActiveIndex(closest);
-  }, []);
+    setActiveIndex(Math.min(closest, Math.max(products.length - 1, 0)));
+  }, [products.length]);
 
   useEffect(() => {
     const el = scrollerRef.current;
@@ -70,7 +72,7 @@ export function EserciziariPreview() {
   function scrollByCover(direction: -1 | 1) {
     const el = scrollerRef.current;
     if (!el) return;
-    const cover = el.querySelector<HTMLElement>("[data-shelf-cover]");
+    const cover = el.querySelector<HTMLElement>("[data-shelf-item]");
     if (!cover) return;
     const styles = getComputedStyle(el);
     const gap = parseFloat(styles.columnGap || styles.gap) || 28;
@@ -173,6 +175,7 @@ export function EserciziariPreview() {
               onOpenPreview={() => setPreviewProduct(product)}
             />
           ))}
+          {remainingCount > 0 && <CatalogShelfCard remainingCount={remainingCount} />}
         </div>
 
         <div
@@ -232,7 +235,7 @@ function ShelfCover({
 
   return (
     <article
-      data-shelf-cover
+      data-shelf-item
       className="group w-[min(72vw,15.5rem)] shrink-0 snap-start sm:w-[17.5rem] md:w-[18.5rem]"
       style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
     >
@@ -297,6 +300,71 @@ function ShelfCover({
           {product.exerciseCount} esercizi
           <span className="mx-1.5 text-navy/20">·</span>
           {formatProductPrice(product.priceEuro)}
+        </p>
+      </div>
+    </article>
+  );
+}
+
+function CatalogShelfCard({ remainingCount }: { remainingCount: number }) {
+  return (
+    <article
+      data-shelf-item
+      className="group w-[min(72vw,15.5rem)] shrink-0 snap-start sm:w-[17.5rem] md:w-[18.5rem]"
+    >
+      <Link
+        href="/eserciziari"
+        className="relative block w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-blue/40 focus-visible:ring-offset-2 focus-visible:ring-offset-ivory"
+        aria-label="Vedi tutti gli eserciziari nel catalogo"
+      >
+        <div
+          className="relative flex aspect-[3/4] flex-col justify-between overflow-hidden rounded-[0.65rem] bg-navy p-5 text-white transition duration-500 ease-out group-hover:-translate-y-2 group-hover:shadow-[0_28px_50px_-12px_rgba(16,27,54,0.45)]"
+          style={{
+            boxShadow:
+              "0 18px 40px -14px rgba(16,27,54,0.35), 4px 0 0 0 rgba(16,27,54,0.12), 0 0 0 1px rgba(16,27,54,0.06)",
+            background:
+              "linear-gradient(165deg, #1D3F8F 0%, #101B36 78%)",
+          }}
+        >
+          <span
+            className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-[3%] bg-gradient-to-r from-black/35 via-black/10 to-transparent"
+            aria-hidden
+          />
+          <p className="text-[0.65rem] font-bold uppercase tracking-[0.16em] text-gold">
+            Catalogo
+          </p>
+          <div>
+            <p className="font-display text-[1.45rem] leading-tight tracking-tight">
+              Continua nel catalogo
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-white/75">
+              Altri {remainingCount} eserciziari ti aspettano nella sezione
+              Eserciziari.
+            </p>
+          </div>
+          <span className="inline-flex items-center text-[0.7rem] font-bold uppercase tracking-[0.14em] text-white">
+            Vedi tutti
+            <span className="ml-2" aria-hidden>
+              →
+            </span>
+          </span>
+        </div>
+      </Link>
+
+      <div className="mt-4 min-h-[5.5rem] px-0.5">
+        <p className="text-[0.65rem] font-bold uppercase tracking-[0.16em] text-blue">
+          Catalogo completo
+        </p>
+        <h3 className="mt-1.5 line-clamp-2 font-display text-[1.15rem] leading-[1.2] tracking-tight text-navy sm:text-[1.25rem]">
+          <Link
+            href="/eserciziari"
+            className="transition hover:text-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue/40"
+          >
+            Tutti gli eserciziari
+          </Link>
+        </h3>
+        <p className="mt-2 text-sm text-slate">
+          {ESERCIZIARI_PRODUCTS.length} raccolte disponibili
         </p>
       </div>
     </article>

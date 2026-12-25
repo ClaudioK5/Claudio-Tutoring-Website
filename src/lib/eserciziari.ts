@@ -978,6 +978,28 @@ export function getProductBySlug(slug: string) {
   return ESERCIZIARI_PRODUCTS.find((p) => p.slug === slug);
 }
 
+/** Homepage shelf: 12 featured covers, newest catalog order. */
+export const HOMEPAGE_ESERCIZIARI_SLUGS = [
+  "gauss-potenziale-sovrapposizione",
+  "limiti-forma-indeterminata-0-0",
+  "flusso-gauss-conduttori",
+  "pendolo-fisico-dinamica-rotazionale",
+  "integrali-funzioni-due-variabili",
+  "autovalori-autovettori-diagonalizzazione",
+  "integrali-doppi",
+  "campo-elettrico-distribuzioni-carica",
+  "serie-di-fourier",
+  "equazioni-differenziali",
+  "100-limiti",
+  "studi-di-funzione",
+] as const;
+
+export function getHomepageEserciziari() {
+  return HOMEPAGE_ESERCIZIARI_SLUGS.map((slug) => getProductBySlug(slug)).filter(
+    (product): product is EserciziarioProduct => Boolean(product),
+  );
+}
+
 export function getRelatedProducts(slug: string, limit = 2) {
   const current = getProductBySlug(slug);
   if (!current) return ESERCIZIARI_PRODUCTS.slice(0, limit);
