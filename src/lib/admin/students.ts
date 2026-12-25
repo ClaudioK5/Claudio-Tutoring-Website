@@ -50,6 +50,12 @@ export function normalizeSource(value: unknown): SourceId | null {
 /** How many of each lesson type / package the student has bought. */
 export type ItemCounts = Record<PackageId, number>;
 
+export type LessonLog = {
+  id: string;
+  hours: number;
+  createdAt: string;
+};
+
 export type Student = {
   id: string;
   name: string;
@@ -61,6 +67,8 @@ export type Student = {
   lessonsCompleted: number;
   source: SourceId | null;
   createdAt: string;
+  /** Newest first. Empty for lessons marked before history existed. */
+  lessonHistory: LessonLog[];
 };
 
 export type StudentInput = {
@@ -178,4 +186,44 @@ export function formatEuro(value: number) {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })}`;
+}
+
+export function formatLessonWhen(iso: string) {
+  return new Date(iso).toLocaleString("it-IT", {
+    timeZone: "Europe/Rome",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function formatLessonHours(hours: number) {
+  const label = hours === 1 ? "hour" : "hours";
+  return `${hours} ${label}`;
+}
+
+function romeDayKey(value: Date) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Rome",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(value);
+}
+
+export function isSameRomeDay(iso: string, now = new Date()) {
+  return romeDayKey(new Date(iso)) === romeDayKey(now);
+}
+
+export function trimLessonHistory(history: LessonLog[], completed: number) {
+  const next = [...history];
+  let sum = next.reduce((total, entry) => total + entry.hours, 0);
+  while (next.length > 0 && sum - completed > 0.001) {
+    const removed = next.shift();
+    if (!removed) break;
+    sum -= removed.hours;
+  }
+  return next;
 }

@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import {
   ITEM_ORDER,
   SOURCE_BADGE_STYLES,
   earnedValue,
   formatEuro,
+  formatLessonHours,
+  formatLessonWhen,
   getPackage,
+  isSameRomeDay,
   itemLabel,
   sourceLabel,
   type Student,
@@ -24,6 +28,19 @@ export function StudentCard({ student, index, onAdjust, onEdit }: Props) {
   const finished = remaining === 0;
   const progress = total > 0 ? (done / total) * 100 : 0;
   const source = sourceLabel(student.source);
+  const history = student.lessonHistory ?? [];
+  const lastMarked = history[0] ?? null;
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  function handleAddLesson() {
+    if (lastMarked && isSameRomeDay(lastMarked.createdAt)) {
+      const ok = window.confirm(
+        `Already marked today at ${formatLessonWhen(lastMarked.createdAt)}. Add another lesson?`,
+      );
+      if (!ok) return;
+    }
+    onAdjust(1);
+  }
 
   return (
     <article
@@ -109,7 +126,7 @@ export function StudentCard({ student, index, onAdjust, onEdit }: Props) {
 
         <button
           type="button"
-          onClick={() => onAdjust(1)}
+          onClick={handleAddLesson}
           disabled={finished}
           aria-label="Add one completed lesson"
           className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-500/30 active:scale-95 disabled:pointer-events-none disabled:opacity-35"
@@ -120,7 +137,15 @@ export function StudentCard({ student, index, onAdjust, onEdit }: Props) {
         </button>
       </div>
 
-      <div className="mt-6 h-2 overflow-hidden rounded-full bg-slate-100">
+      <p className="mt-4 text-center text-xs text-slate-500">
+        {lastMarked
+          ? `Last marked: ${formatLessonWhen(lastMarked.createdAt)}`
+          : done > 0
+            ? "Last marked: before history started"
+            : "No lesson marked yet"}
+      </p>
+
+      <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
         <div
           className="h-full rounded-full bg-gradient-to-r from-[#1D3F8F] to-emerald-500 transition-[width] duration-500 ease-out"
           style={{ width: `${progress}%` }}
@@ -141,6 +166,43 @@ export function StudentCard({ student, index, onAdjust, onEdit }: Props) {
           </dd>
         </div>
       </dl>
+
+      <div className="mt-5 border-t border-slate-100 pt-4">
+        <button
+          type="button"
+          onClick={() => setHistoryOpen((open) => !open)}
+          className="flex w-full items-center justify-between text-left text-sm font-semibold text-[#0B1E3F]"
+        >
+          Lesson history
+          <span className="text-xs font-medium text-slate-400">
+            {historyOpen ? "Hide" : history.length > 0 ? `${history.length}` : "Open"}
+          </span>
+        </button>
+        {historyOpen && (
+          <div className="mt-3 max-h-44 overflow-y-auto rounded-2xl bg-slate-50 px-4 py-3">
+            {history.length === 0 ? (
+              <p className="text-xs leading-relaxed text-slate-500">
+                {done > 0
+                  ? "Earlier lessons are in the total only. New + taps will appear here with date and time."
+                  : "No dated lessons yet. Tap + after a lesson to save it here."}
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {history.map((entry) => (
+                  <li key={entry.id} className="flex items-center justify-between gap-3 text-xs">
+                    <span className="font-medium text-[#0B1E3F]">
+                      {formatLessonWhen(entry.createdAt)}
+                    </span>
+                    <span className="tabular-nums text-slate-500">
+                      {formatLessonHours(entry.hours)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
 
       <footer className="mt-5 border-t border-slate-100 pt-4 text-xs text-slate-500">
         <span>

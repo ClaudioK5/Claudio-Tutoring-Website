@@ -8,6 +8,7 @@ import {
   earnedValue,
   formatEuro,
   googleAdsMetrics,
+  lessonAdjustStep,
   type Student,
 } from "@/lib/admin/students";
 import { CalendarPanel } from "./CalendarPanel";
@@ -39,28 +40,39 @@ export function Dashboard({ initialStudents, storageMode, loadError }: Props) {
     toastTimer.current = setTimeout(() => setToast(null), 4000);
   }, []);
 
-  const shift = (id: string, delta: number) =>
-    setStudents((prev) =>
-      prev.map((s) =>
-        s.id === id
-          ? { ...s, lessonsCompleted: clampLessons(s.lessonsCompleted + delta, s.totalLessons) }
-          : s,
-      ),
-    );
+  const applyStudent = (next: Student) =>
+    setStudents((prev) => prev.map((s) => (s.id === next.id ? next : s)));
 
   async function adjust(student: Student, delta: 1 | -1) {
-    const next = clampLessons(student.lessonsCompleted + delta, student.totalLessons);
-    if (next === student.lessonsCompleted) return;
+    const step = lessonAdjustStep(student, delta);
+    if (step === 0) return;
 
-    shift(student.id, delta);
+    const optimisticHistory = [...student.lessonHistory];
+    if (step > 0) {
+      optimisticHistory.unshift({
+        id: `pending-${student.id}-${student.lessonHistory.length}`,
+        hours: step,
+        createdAt: new Date().toISOString(),
+      });
+    } else if (optimisticHistory[0]) {
+      optimisticHistory.shift();
+    }
+
+    applyStudent({
+      ...student,
+      lessonsCompleted: clampLessons(student.lessonsCompleted + step, student.totalLessons),
+      lessonHistory: optimisticHistory,
+    });
     try {
       const res = await adjustLessonsAction(student.id, delta);
       if (!res.ok) {
-        shift(student.id, -delta);
+        applyStudent(student);
         showToast(res.error);
+        return;
       }
+      applyStudent(res.data);
     } catch {
-      shift(student.id, -delta);
+      applyStudent(student);
       showToast("Couldn't save. Check your connection and try again.");
     }
   }
@@ -193,7 +205,9 @@ export function Dashboard({ initialStudents, storageMode, loadError }: Props) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold sm:text-3xl">Students</h2>
-            <p className="mt-1 text-sm text-slate-500">Tap + after each lesson.</p>
+            <p className="mt-1 text-sm text-slate-500">
+              Tap + after each lesson. History shows when you marked it.
+            </p>
           </div>
           <AddButton disabled={!canEdit} onClick={() => setModal({ open: true, student: null })} />
         </div>

@@ -11,7 +11,9 @@ import {
   normalizeItems,
   normalizeSource,
   summarizeItems,
+  trimLessonHistory,
   type ItemCounts,
+  type LessonLog,
   type Student,
   type StudentInput,
 } from "./students";
@@ -56,7 +58,22 @@ type StudentRow = {
   created_at: string | Date;
 };
 
-function rowToStudent(row: StudentRow): Student {
+type LessonLogRow = {
+  id: string;
+  student_id: string;
+  hours: number;
+  created_at: string | Date;
+};
+
+function rowToLog(row: LessonLogRow): LessonLog {
+  return {
+    id: row.id,
+    hours: Number(row.hours),
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+function rowToStudent(row: StudentRow, lessonHistory: LessonLog[] = []): Student {
   return {
     id: row.id,
     name: row.name,
@@ -72,10 +89,12 @@ function rowToStudent(row: StudentRow): Student {
     lessonsCompleted: Number(row.lessons_completed),
     source: normalizeSource(row.source),
     createdAt: new Date(row.created_at).toISOString(),
+    lessonHistory,
   };
 }
 
 let schemaReady: Promise<void> | null = null;
+let lessonLogsReady: Promise<void> | null = null;
 
 function neonStore(url: string): StudentStore {
   const sql = neon(url);
@@ -128,15 +147,65 @@ function neonStore(url: string): StudentStore {
     return schemaReady;
   }
 
+  async function ensureLessonLogs() {
+    await ready();
+    if (!lessonLogsReady) {
+      lessonLogsReady = (async () => {
+        await sql`
+          CREATE TABLE IF NOT EXISTS lesson_logs (
+            id TEXT PRIMARY KEY,
+            student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+            hours DOUBLE PRECISION NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )
+        `;
+        await sql`
+          CREATE INDEX IF NOT EXISTS lesson_logs_student_idx
+          ON lesson_logs (student_id, created_at DESC)
+        `;
+      })().catch((err) => {
+        lessonLogsReady = null;
+        throw err;
+      });
+    }
+    await lessonLogsReady;
+  }
+
+  async function historyFor(studentId: string) {
+    const rows = (await sql`
+      SELECT id, student_id, hours, created_at
+      FROM lesson_logs
+      WHERE student_id = ${studentId}
+      ORDER BY created_at DESC
+    `) as LessonLogRow[];
+    return rows.map(rowToLog);
+  }
+
+  async function historyByStudent() {
+    const rows = (await sql`
+      SELECT id, student_id, hours, created_at
+      FROM lesson_logs
+      ORDER BY created_at DESC
+    `) as LessonLogRow[];
+    const map = new Map<string, LessonLog[]>();
+    for (const row of rows) {
+      const list = map.get(row.student_id) ?? [];
+      list.push(rowToLog(row));
+      map.set(row.student_id, list);
+    }
+    return map;
+  }
+
   return {
     async list() {
-      await ready();
+      await ensureLessonLogs();
       const rows = (await sql`SELECT * FROM students ORDER BY created_at ASC`) as StudentRow[];
-      return rows.map(rowToStudent);
+      const histories = await historyByStudent();
+      return rows.map((row) => rowToStudent(row, histories.get(row.id) ?? []));
     },
 
     async create(input) {
-      await ready();
+      await ensureLessonLogs();
       const { lessons, value } = summarizeItems(input.items);
       const rows = (await sql`
         INSERT INTO students (
@@ -150,11 +219,11 @@ function neonStore(url: string): StudentStore {
         )
         RETURNING *
       `) as StudentRow[];
-      return rowToStudent(rows[0]);
+      return rowToStudent(rows[0], []);
     },
 
     async update(id, input) {
-      await ready();
+      await ensureLessonLogs();
       const { lessons, value } = summarizeItems(input.items);
       const rows = (await sql`
         UPDATE students SET
@@ -172,20 +241,33 @@ function neonStore(url: string): StudentStore {
         WHERE id = ${id}
         RETURNING *
       `) as StudentRow[];
-      return rows[0] ? rowToStudent(rows[0]) : null;
+      if (!rows[0]) return null;
+      const history = trimLessonHistory(
+        await historyFor(id),
+        Number(rows[0].lessons_completed),
+      );
+      const keepIds = new Set(history.map((entry) => entry.id));
+      const existing = await historyFor(id);
+      for (const entry of existing) {
+        if (!keepIds.has(entry.id)) {
+          await sql`DELETE FROM lesson_logs WHERE id = ${entry.id}`;
+        }
+      }
+      return rowToStudent(rows[0], history);
     },
 
     async remove(id) {
-      await ready();
+      await ensureLessonLogs();
       const rows = (await sql`DELETE FROM students WHERE id = ${id} RETURNING id`) as { id: string }[];
       return rows.length > 0;
     },
 
     async adjustLessons(id, delta) {
-      await ready();
+      await ensureLessonLogs();
       const existing = (await sql`SELECT * FROM students WHERE id = ${id} LIMIT 1`) as StudentRow[];
       if (!existing[0]) return null;
-      const student = rowToStudent(existing[0]);
+      const history = await historyFor(id);
+      const student = rowToStudent(existing[0], history);
       const step = lessonAdjustStep(student, delta);
       if (step === 0) return student;
       const rows = (await sql`
@@ -195,7 +277,29 @@ function neonStore(url: string): StudentStore {
         WHERE id = ${id}
         RETURNING *
       `) as StudentRow[];
-      return rows[0] ? rowToStudent(rows[0]) : null;
+      if (!rows[0]) return null;
+
+      if (step > 0) {
+        const logId = randomUUID();
+        try {
+          await sql`
+            INSERT INTO lesson_logs (id, student_id, hours)
+            VALUES (${logId}, ${id}, ${step})
+          `;
+        } catch (err) {
+          await sql`
+            UPDATE students SET
+              lessons_completed = ${student.lessonsCompleted},
+              updated_at = now()
+            WHERE id = ${id}
+          `;
+          throw err;
+        }
+      } else if (history[0]) {
+        await sql`DELETE FROM lesson_logs WHERE id = ${history[0].id}`;
+      }
+
+      return rowToStudent(rows[0], await historyFor(id));
     },
   };
 }
@@ -205,18 +309,33 @@ function neonStore(url: string): StudentStore {
 const DATA_FILE = path.join(process.cwd(), ".data", "students.json");
 let fileQueue: Promise<unknown> = Promise.resolve();
 
-type StoredStudent = Omit<Student, "items"> & { items?: ItemCounts; packageId?: string };
+type StoredStudent = Omit<Student, "items" | "lessonHistory"> & {
+  items?: ItemCounts;
+  packageId?: string;
+  lessonHistory?: LessonLog[];
+};
 
 /** Records saved before quantities existed have a single `packageId` instead of `items`. */
 function normalize(record: StoredStudent): Student {
-  const { packageId, items, source, ...rest } = record;
+  const { packageId, items, source, lessonHistory, ...rest } = record;
   const normalizedSource = normalizeSource(source);
+  const history = Array.isArray(lessonHistory) ? lessonHistory : [];
   if (items) {
-    return { ...rest, items: normalizeItems(items), source: normalizedSource };
+    return {
+      ...rest,
+      items: normalizeItems(items),
+      source: normalizedSource,
+      lessonHistory: history,
+    };
   }
   const converted = emptyItems();
   if (isPackageId(packageId)) converted[packageId] = 1;
-  return { ...rest, items: converted, source: normalizedSource };
+  return {
+    ...rest,
+    items: converted,
+    source: normalizedSource,
+    lessonHistory: history,
+  };
 }
 
 async function readFile(): Promise<Student[]> {
@@ -257,6 +376,7 @@ const fileStore: StudentStore = {
         lessonsCompleted: 0,
         source: input.source,
         createdAt: new Date().toISOString(),
+        lessonHistory: [],
       };
       await writeFile([...students, student]);
       return student;
@@ -276,6 +396,10 @@ const fileStore: StudentStore = {
         totalLessons: lessons,
         packageValue: value,
         lessonsCompleted: Math.min(current.lessonsCompleted, lessons),
+        lessonHistory: trimLessonHistory(
+          current.lessonHistory,
+          Math.min(current.lessonsCompleted, lessons),
+        ),
       };
       await writeFile(students.map((s) => (s.id === id ? updated : s)));
       return updated;
@@ -294,9 +418,20 @@ const fileStore: StudentStore = {
       const current = students.find((s) => s.id === id);
       if (!current) return null;
       const step = lessonAdjustStep(current, delta);
+      const history = [...current.lessonHistory];
+      if (step > 0) {
+        history.unshift({
+          id: randomUUID(),
+          hours: step,
+          createdAt: new Date().toISOString(),
+        });
+      } else if (step < 0 && history[0]) {
+        history.shift();
+      }
       const updated = {
         ...current,
         lessonsCompleted: clampLessons(current.lessonsCompleted + step, current.totalLessons),
+        lessonHistory: history,
       };
       await writeFile(students.map((s) => (s.id === id ? updated : s)));
       return updated;
