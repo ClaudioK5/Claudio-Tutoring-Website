@@ -79,6 +79,49 @@ function pdfPreviewPages(
 
 export const ESERCIZIARI_PRODUCTS: readonly EserciziarioProduct[] = [
   {
+    slug: "gauss-potenziale-sovrapposizione",
+    title: "Legge di Gauss, Potenziale e Sovrapposizione",
+    category: "fisica",
+    subjectLabel: "Fisica 2",
+    exerciseCount: 30,
+    difficulty: "Crescente",
+    format: "PDF",
+    priceEuro: 5.9,
+    status: "live",
+    shortDescription:
+      "30 esercizi: simmetria sferica, cilindrica e sovrapposizione.",
+    description:
+      "Una raccolta di 30 esercizi a difficoltà crescente su legge di Gauss, potenziale e sovrapposizione: simmetria sferica e cilindrica, differenza di potenziale e lavoro, e composizione dei campi. Tracce e svolgimenti separati, pensati per l'esame di Fisica 2.",
+    topics: [
+      "Gauss con simmetria sferica",
+      "Gauss con simmetria cilindrica",
+      "Differenza di potenziale e lavoro",
+      "Sovrapposizione dei campi",
+      "Punti di campo nullo",
+    ],
+    includes: [
+      "30 esercizi a difficoltà crescente",
+      "Soluzioni complete passo dopo passo",
+      "Formato PDF scaricabile dopo l'acquisto",
+      "Ideale per ripasso e preparazione all'esame di Fisica 2",
+    ],
+    coverAccent: "#1D4ED8",
+    coverLabel: "F2",
+    coverImage: "/images/cover-gauss-potenziale-sovrapposizione.jpg",
+    privatePdfKey:
+      "ClaudioTutoring_30_Esercizi_Gauss_Potenziale_Sovrapposizione.pdf",
+    previewAvailable: true,
+    bookPreview: [
+      {
+        kind: "cover",
+        src: "/images/cover-gauss-potenziale-sovrapposizione.jpg",
+        label: "Copertina",
+      },
+      ...pdfPreviewPages("gauss-potenziale-sovrapposizione", 21),
+      { kind: "cta" },
+    ],
+  },
+  {
     slug: "limiti-forma-indeterminata-0-0",
     title: "Limiti Forma Indeterminata 0/0",
     category: "analisi-1",

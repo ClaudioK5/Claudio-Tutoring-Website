@@ -3,6 +3,8 @@
  * slug prodotto → nome file esatto su R2.
  */
 export const ESERCIZIARI_R2_KEYS: Record<string, string> = {
+  "gauss-potenziale-sovrapposizione":
+    "ClaudioTutoring_30_Esercizi_Gauss_Potenziale_Sovrapposizione.pdf",
   "limiti-forma-indeterminata-0-0":
     "ClaudioTutoring_30_Limiti_Forma_Indeterminata_0_su_0.pdf",
   "flusso-gauss-conduttori": "ClaudioTutoring_30_Esercizi_Gauss_e_Conduttori.pdf",
